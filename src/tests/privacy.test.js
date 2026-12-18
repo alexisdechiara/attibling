@@ -529,13 +529,13 @@ describe("privacy: the « Cookies et confidentialité » page", () => {
 
 	it("lists everything the site may keep (rendered by the theme), in the table of contents, readable on phones", async () => {
 		const { page, dispose } = await open({ render: cookies(), viewport: PHONE });
-		await page.locator("[data-document-toc]:not([hidden])").waitFor();
+		await page.locator("[data-toc]:not([hidden])").waitFor();
 		const keys = await page.$$eval("[data-storage-key]", rows => rows.map(r => r.dataset.storageKey));
 		assert.deepEqual(
 			keys,
 			STORAGE.map(e => e.key),
 		);
-		const toc = await page.$$eval("[data-document-toc] .toc-link", links => links.map(a => a.getAttribute("href")));
+		const toc = await page.$$eval("[data-toc] .toc-link", links => links.map(a => a.getAttribute("href")));
 		assert.deepEqual(toc.slice(0, 4), ["#en-bref", "#privacy-now", "#privacy-choices", "#privacy-all"]);
 		assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0);
 		assert.match(await page.locator(".privacy-page__cookie").textContent(), /n’êtes pas connecté/);

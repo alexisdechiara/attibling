@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch, close, open } from "./support/harness.js";
 import { template } from "./support/pages.js";
+import { article } from "./support/article.js";
 import { STORAGE } from "../js/privacy/registry.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -51,7 +52,7 @@ describe("reference document", () => {
 		]) {
 			const { page, errors, dispose } = await open({ render, viewport: WIDE });
 			await page.waitForSelector(".table-scroll");
-			if (render.template !== "page") await page.waitForSelector("[data-document-toc]:not([hidden]) .toc-link");
+			if (render.template !== "page") await page.waitForSelector("[data-toc]:not([hidden]) .toc-link");
 			assert.equal(await page.locator(".kg-gallery-image img.js-zoomable").count(), 1);
 			assert.deepEqual(
 				errors.map(error => error.message),
@@ -72,7 +73,7 @@ describe("reference document", () => {
 				};
 			},
 		});
-		await page.waitForSelector("[data-document-toc]:not([hidden]) .toc-link");
+		await page.waitForSelector("[data-toc]:not([hidden]) .toc-link");
 		assert.equal(await page.locator(".table-scroll").count(), 1);
 		assert.deepEqual(
 			errors.map(error => error.message),
@@ -85,8 +86,8 @@ describe("reference document", () => {
 
 	it("builds a table of contents from the h2 and h3, sticky beside the text on wide screens", async () => {
 		const { page, dispose } = await open({ render: legal(), viewport: WIDE });
-		await page.waitForSelector("[data-document-toc]:not([hidden]) .toc-link");
-		const links = await page.$$eval("[data-document-toc] .toc-link", els => els.map(a => a.getAttribute("href")));
+		await page.waitForSelector("[data-toc]:not([hidden]) .toc-link");
+		const links = await page.$$eval("[data-toc] .toc-link", els => els.map(a => a.getAttribute("href")));
 		assert.deepEqual(links, [
 			"#editeur-du-site",
 			"#hebergement",
@@ -96,8 +97,8 @@ describe("reference document", () => {
 			"#stockage",
 		]);
 		const state = await page.evaluate(() => {
-			const toc = document.querySelector("[data-document-toc]");
-			const nav = toc.querySelector(".document-toc__nav");
+			const toc = document.querySelector("[data-toc]");
+			const nav = toc.querySelector(".article-toc__nav");
 			const text = document.querySelector("[data-document-content]").getBoundingClientRect();
 			return {
 				open: toc.open,
@@ -109,17 +110,106 @@ describe("reference document", () => {
 		assert.deepEqual(state, { open: true, sticky: "sticky", summary: "none", beside: true });
 		// It stays in view while the reader scrolls through the text
 		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
-		const top = await page.evaluate(() => document.querySelector(".document-toc__nav").getBoundingClientRect().top);
+		const top = await page.evaluate(() => document.querySelector(".article-toc__nav").getBoundingClientRect().top);
 		assert.ok(top >= 0 && top < 200, `table of contents at ${Math.round(top)} px from the top after scrolling`);
 		// The copy-link button of articles on each heading of the text
 		assert.equal(await page.locator("[data-document-content] > :is(h2, h3) .heading-link").count(), 6);
 		await dispose();
 	});
 
+	// One table of contents for the whole site: the card of articles, its colours, its fold buttons and the
+	// widths where it stands beside the text
+	it("has the same table of contents as articles: same card, same entries, same fold buttons, from tablets up", async () => {
+		const look = async (render, viewport) => {
+			const { page, dispose } = await open({ render, viewport });
+			await page.locator("[data-toc]:not([hidden]) .toc-fold").first().waitFor({ state: "attached" });
+			// The same entry is the current one on both pages, whatever the height of what stands above the text
+			const result = await page.evaluate(() => {
+				const links = [...document.querySelectorAll("[data-toc] .toc-link")];
+				links.forEach((link, i) => link.classList.toggle("is-active-link", i === 0));
+				const style = (element, names) => {
+					const computed = getComputedStyle(element);
+					return Object.fromEntries(names.map(name => [name, computed[name]]));
+				};
+				const text = ["color", "fontFamily", "fontSize", "fontWeight", "lineHeight"];
+				const box = ["backgroundColor", "boxShadow", "borderTopWidth", "borderTopColor", "borderTopLeftRadius"];
+				const toc = document.querySelector("[data-toc]");
+				const nav = toc.querySelector("nav");
+				const title = nav.querySelector("p");
+				const entry = [...text, "paddingTop", "paddingLeft", "borderLeftColor", "backgroundColor", "display"];
+				return {
+					toc: { ...style(toc, ["position", "top"]), open: toc.open },
+					toggle: style(toc.querySelector("summary"), ["display", ...text, ...box]),
+					nav: { ...style(nav, [...box, "paddingTop", "paddingLeft"]), width: Math.round(nav.offsetWidth) },
+					title: style(title, ["display", ...text]),
+					current: style(links[0], entry),
+					section: style(
+						links.find(a => a.getAttribute("href") === "#donnees-personnelles"),
+						entry,
+					),
+					sub: style(
+						links.find(a => a.getAttribute("href") === "#vos-droits"),
+						entry,
+					),
+					folds: toc.querySelectorAll(".toc-fold").length,
+				};
+			});
+			await dispose();
+			return result;
+		};
+		const post = article({ html: HTML });
+		for (const width of [768, 1024, 1440]) {
+			const size = { width, height: 900 };
+			const [page, reference] = [await look(legal(), size), await look(post, size)];
+			assert.deepEqual(page, reference, `${width}px`);
+			assert.equal(page.toc.position, "sticky", `${width}px`);
+			assert.equal(page.nav.backgroundColor, "rgb(255, 255, 255)", `${width}px`);
+		}
+		// Phones: the same button (the list it opens is as wide as each page's text)
+		const [page, reference] = [await look(legal(), PHONE), await look(post, PHONE)];
+		assert.deepEqual(page.toggle, reference.toggle, "phone");
+		assert.equal(page.toc.open, false, "phone");
+	});
+
+	it("keeps the text readable beside the table of contents, the two centred as a pair", async () => {
+		for (const width of [768, 1024, 1440, 1920]) {
+			const { page, dispose } = await open({ render: legal(), viewport: { width, height: 900 } });
+			await page.locator("[data-toc]:not([hidden]) .toc-link").first().waitFor();
+			const box = await page.evaluate(() => {
+				const rect = selector => document.querySelector(selector).getBoundingClientRect();
+				const text = rect("[data-document-content]");
+				const nav = rect("[data-toc] nav");
+				return {
+					start: text.left,
+					end: innerWidth - nav.right,
+					gap: nav.left - text.right,
+					text: text.width,
+					overflow: document.documentElement.scrollWidth > innerWidth,
+				};
+			});
+			assert.ok(Math.abs(box.start - box.end) <= 1, `${width}px: ${box.start}px before, ${box.end}px after`);
+			assert.ok(box.gap >= 24, `${width}px: ${box.gap}px between the two`);
+			assert.ok(box.text >= 440, `${width}px: ${box.text}px of text`);
+			assert.equal(box.overflow, false, `${width}px`);
+			await dispose();
+		}
+	});
+
+	it("marks the section chosen in the table of contents as the current one", async () => {
+		const { page, dispose } = await open({ render: legal(), viewport: { width: 1440, height: 600 } });
+		const link = page.locator('[data-toc] .toc-link[href="#donnees-personnelles"]');
+		await link.click();
+		await page.waitForTimeout(1200);
+		assert.deepEqual(await page.$$eval("[data-toc] .is-active-link", links => links.map(a => a.getAttribute("href"))), [
+			"#donnees-personnelles",
+		]);
+		await dispose();
+	});
+
 	it("shows the table of contents as a closed « Sommaire » disclosure on phones", async () => {
 		const { page, dispose } = await open({ render: legal({ locale: "fr" }), viewport: PHONE });
-		await page.waitForSelector("[data-document-toc]:not([hidden])");
-		const toc = page.locator("[data-document-toc]");
+		await page.waitForSelector("[data-toc]:not([hidden])");
+		const toc = page.locator("[data-toc]");
 		assert.equal(await toc.evaluate(el => el.open), false);
 		const summary = toc.locator("summary");
 		assert.equal((await summary.textContent()).trim(), "Sommaire");
@@ -138,7 +228,7 @@ describe("reference document", () => {
 			viewport: WIDE,
 		});
 		await page.waitForSelector("[data-document-print]:not([hidden])");
-		assert.equal(await page.locator("[data-document-toc]").isHidden(), true);
+		assert.equal(await page.locator("[data-toc]").isHidden(), true);
 		await dispose();
 	});
 
@@ -223,7 +313,7 @@ describe("reference document", () => {
 					header: shown(".site-header"),
 					footer: shown(".site-footer"),
 					skip: shown(".skip-link"),
-					toc: shown("[data-document-toc]"),
+					toc: shown("[data-toc]"),
 					print: shown("[data-document-print]"),
 					headingLinks: shown(".heading-link"),
 					title: shown("main h1"),

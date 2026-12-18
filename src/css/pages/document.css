@@ -1,11 +1,10 @@
 /** Reference document (partials/pages/document.hbs): legal notice, privacy, terms. A calm column for
-   people who scan for one answer: title, last-updated date and print button, a « Sommaire » (a
-   disclosure above the text; sticky beside it on wide screens), sections separated by a thin rule, and
-   the who / where / how-to-reach definitions (<dl>) set out as one compact block. */
+   people who scan for one answer: title, last-updated date and print button, the table of contents of
+   articles (components/toc.css), sections separated by a thin rule, and the who / where / how-to-reach
+   definitions (<dl>) set out as one compact block. */
 
 .document {
   --document-column: var(--page-measure, 38.25rem);
-  --document-toc: 15rem;
   display: grid;
   grid-template-columns: minmax(0, var(--document-column));
   justify-content: center;
@@ -107,64 +106,9 @@
   }
 }
 
-/* « Sommaire »: a disclosure between the header and the text */
-.document-toc {
+/* « Sommaire » (look: components/toc.css): on phones, a disclosure between the header and the text */
+.document .article-toc {
   margin-block-start: var(--space-6);
-  font-family: var(--font-ui);
-  font-size: var(--text-nav);
-
-  &[hidden] {
-    display: none;
-  }
-}
-
-/* With JavaScript, already in place at the first paint when the text has two headings or more, so the
-   text does not move down when document.js shows it (over the reset's [hidden] rule, hence !important) */
-:root[data-js] .document:has(.document__content > :is(h2, h3) ~ :is(h2, h3)) .document-toc[hidden] {
-  display: block !important;
-}
-
-.document-toc__toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--target);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-weight: var(--weight-semibold);
-  list-style: none;
-  cursor: pointer;
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  .icon {
-    font-size: 1.125rem;
-  }
-}
-
-.document-toc__chevron {
-  transition: transform var(--duration-s) ease;
-}
-
-.document-toc[open] .document-toc__chevron {
-  transform: rotate(180deg);
-}
-
-.document-toc__nav {
-  margin-block-start: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
-}
-
-.document-toc__title {
-  display: none;
 }
 
 .document__content {
@@ -196,12 +140,13 @@
   background: var(--color-surface);
 }
 
-/* Wide screens: the table of contents sticks beside the text, its summary hidden and the disclosure
-   kept open by document.js */
-@media (width >= 72rem) {
-  .document {
-    grid-template-columns: minmax(0, var(--document-column)) var(--document-toc);
-    column-gap: var(--space-11);
+/* Past phones: the table of contents is a card beside the text, as in articles, and the two are centred
+   as a pair */
+@media (width >= 48rem) {
+  .document:has(.article-toc:not([hidden])),
+  :root[data-js] .document:has(.document__content > :is(h2, h3):not(.js-toc-ignore) ~ :is(h2, h3):not(.js-toc-ignore)) {
+    grid-template-columns: minmax(0, var(--document-column)) var(--toc-width);
+    column-gap: var(--toc-gap);
     max-width: var(--page-max);
   }
 
@@ -210,42 +155,10 @@
     grid-column: 1;
   }
 
-  .document-toc {
-    /* The column beside the whole text. The disclosure itself sticks (its content box is only as tall
-       as the list, so a sticky list inside it would not move) */
-    position: sticky;
-    inset-block-start: calc(var(--header-height) + var(--space-6));
+  .document .article-toc {
+    /* The column beside the whole text: it stops at the end of the document */
     grid-column: 2;
     grid-row: 1 / span 2;
-    align-self: start;
-    margin: 0;
-
-    .document-toc__toggle {
-      display: none;
-    }
-
-    .document-toc__nav {
-      max-height: calc(100vh - var(--header-height) - var(--space-9));
-      margin: 0;
-      padding: var(--space-2) 0 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      border: 0;
-      background: none;
-    }
-
-    /* Only the h3 of the current section (tocbot marks the others is-collapsed) */
-    .toc .is-collapsed {
-      display: none;
-    }
-
-    .document-toc__title {
-      display: block;
-      margin-block-end: var(--space-4);
-      color: var(--color-text-secondary);
-      font-size: var(--text-m);
-      font-weight: var(--weight-semibold);
-    }
   }
 
   .document__content {

@@ -256,7 +256,7 @@ describe("nothing moves when the scripts reveal their parts", () => {
 			});
 			await waitFor(() =>
 				page
-					.locator("[data-toc], [data-document-toc]")
+					.locator("[data-toc]")
 					.first()
 					.evaluate(el => !el.hidden),
 			);

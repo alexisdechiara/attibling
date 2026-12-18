@@ -912,9 +912,9 @@ confidentialité, conditions d'utilisation), le thème a un modèle **Document**
 
 - le titre, l'extrait, puis **« Dernière mise à jour le … »** et un bouton **Imprimer** (caché sur téléphone,
   où le menu du navigateur suffit) ;
-- un **sommaire** construit tout seul à partir des intertitres : sur grand écran (à partir de 1152 px) il
-  reste visible à droite du texte et suit la lecture (les sous-titres de la section en cours s'ouvrent) ;
-  sur tablette et téléphone c'est un bouton « Sommaire » qui se déplie au-dessus du texte ;
+- un **sommaire** construit tout seul à partir des intertitres, le même que celui des articles : à partir de
+  768 px, une carte à droite du texte, qui reste visible et suit la lecture (un bouton plie et déplie les
+  sous-titres de chaque section) ; sur téléphone, un bouton « Sommaire » qui se déplie au-dessus du texte ;
 - un bouton « copier le lien » sur chaque intertitre, comme dans les articles ;
 - un trait fin entre les grandes sections, et les **listes de définitions** (`<dl>` : éditeur, hébergeur,
   contact…) présentées comme un bloc d'identité encadré.

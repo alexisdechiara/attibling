@@ -35,7 +35,6 @@ body {
 /* Only the main content: the skip link, header, footer, announcement bar and Ghost's own roots
    (Portal, search) are direct children of <body> too */
 body > :not(main),
-.document-toc,
 .document__print,
 .heading-link,
 .heading-link__toast,

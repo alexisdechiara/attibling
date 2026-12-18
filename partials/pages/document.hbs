@@ -6,9 +6,9 @@ Inside the page's template context. See docs/guide-auteur.md (« Mentions légal
     then stays for screen readers). No feature image: a document opens on its text.
   - « Dernière mise à jour »: Ghost's updated_at, the date of the page's last save.
   - « Imprimer »: shown by page.js (it calls the browser's print); css/print.css lays the page out on paper.
-  - « Sommaire »: built by page.js (src/js/document.js) from the h2 and h3 of the content when there are
-    at least two; a disclosure above the text, sticky beside it on wide screens. Without JavaScript there
-    is no table of contents (the headings keep their anchors).
+  - « Sommaire »: the table of contents of articles (article/toc.hbs), built by page.js (src/js/document.js)
+    from the h2 and h3 of the content when there are at least two; a disclosure above the text on phones, a
+    sticky card beside it past them. Without JavaScript there is none (the headings keep their anchors).
   - The content: the generic page's reading column (pages/content.css); a <dl> sets out who / where / how
     to reach (publisher, host) as a compact identity block; headings get the copy-link button of articles.
 Parameter privacy=true (page-cookies.hbs, page-confidentialite.hbs, custom-privacy.hbs): the theme's live
@@ -45,13 +45,7 @@ keeps the {title} placeholder, filled with the heading by src/js/article/copy.js
         </div>
       </header>
 
-      <details class="document-toc" data-document-toc hidden>
-        <summary class="document-toc__toggle">{{> "icons/summary"}}<span>{{t "Summary"}}</span>{{> "icons/chevron-down" class="document-toc__chevron"}}</summary>
-        <nav class="document-toc__nav" aria-label="{{t "Table of contents"}}">
-          <p class="document-toc__title" aria-hidden="true">{{t "Summary"}}</p>
-          <div class="toc" data-toc-list></div>
-        </nav>
-      </details>
+      {{> article/toc}}
 
       <div class="page-content gh-content document__content js-post-content" data-document-content>
         {{content}}

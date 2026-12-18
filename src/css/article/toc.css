@@ -1,187 +1,17 @@
-/** Table of contents (partials/article/toc.hbs, tocbot): a « Sommaire » disclosure at the top of the
-   text on phones; style « Carte » from 48rem: sticky in the margin, its summary hidden and the
-   disclosure kept open by post.js. */
-
-/* The card's width beside the text, and the gap between the two (wide screens, below) */
-.article {
-  /* Narrower on tablets, so that the text keeps the larger share: 208px at 768px, 320px from 1440px */
-  --toc-width: clamp(13rem, 22.3vw, 20rem);
-  --toc-gap: clamp(1.5rem, 3.4vw, 3rem);
-}
-
+/** Where the table of contents stands in an article; its look, shared with reference documents, is in
+   components/toc.css. */
 .article-toc {
   grid-row: 1;
   margin-block-end: var(--space-6);
-  font-family: var(--font-ui);
-  font-size: var(--text-nav);
-
-  &[hidden] {
-    display: none;
-  }
 }
 
-/* With JavaScript, already in place at the first paint when the text has two headings or more, so the
-   text does not move down when post.js shows it (over the reset's [hidden] rule, hence !important).
-   Only headings the script lists (article/toc.js): those of cards are never direct children of the text,
-   and the author leaves one out with .js-toc-ignore */
-:root[data-js]
-  .article-body:has([data-article-content] > :is(h2, h3):not(.js-toc-ignore) ~ :is(h2, h3):not(.js-toc-ignore))
-  .article-toc[hidden] {
-  display: block !important;
-}
-
-.article-toc__toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--target);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-weight: var(--weight-semibold);
-  list-style: none;
-  cursor: pointer;
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  .icon {
-    font-size: 1.125rem;
-  }
-}
-
-.article-toc__chevron {
-  transition: transform var(--duration-s) ease;
-}
-
-.article-toc[open] .article-toc__chevron {
-  transform: rotate(180deg);
-}
-
-.article-toc__nav {
-  margin-block-start: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-1);
-}
-
-/* The entries of the card: one grey rail down their start, as in the earlier theme, the current section
-   marked on it in the accent colour. Sections (h2) and their sub-sections (h3) read apart: a section is
-   set in the text colour with room above it, a sub-section is set in, smaller and quieter. The room is
-   padding, not margin, so the rail is never broken. */
-.article-toc .toc {
-  .toc-link {
-    padding-block: 10px 5px;
-    color: var(--color-text);
-    font-weight: var(--weight-medium);
-  }
-
-  .toc-list .toc-list .toc-link {
-    padding-block: 4px;
-    padding-inline-start: calc(2 * var(--space-4));
-    color: var(--color-text-secondary);
-    font-size: 0.9375em;
-    font-weight: var(--weight-regular, 400);
-  }
-
-  .toc-list .toc-list > .toc-list-item:last-child > .toc-link {
-    padding-block-end: var(--space-2);
-  }
-
-  /* The current section: the accent on the rail, and a light blue ground that ends rounded. Also the
-     section whose folded sub-sections hold the current one. (As specific as the sub-section rule above,
-     which it follows.) */
-  .toc-list .toc-link.is-active-link,
-  .toc-list .toc-list .toc-link.is-active-link,
-  .toc-list .toc-list-item[data-folded]:has(.is-active-link) > .toc-link {
-    border-inline-start-color: var(--color-accent);
-    border-start-end-radius: var(--radius-s);
-    border-end-end-radius: var(--radius-s);
-    background: var(--color-accent-softer);
-    color: var(--color-accent);
-    font-weight: var(--weight-bold);
-  }
-
-  /* A section with sub-sections: its link, then the fold button at the end of the line. The two read as
-     one row: the button is as tall as the link, and the ground of the current section runs under both
-     (it ends rounded after the button, not after the link) */
-  .toc-list-item:has(> .toc-fold) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-
-    > .toc-list {
-      grid-column: 1 / -1;
-    }
-  }
-
-  /* (As specific as the rule of the current section above, which it follows) */
-  .toc-list .toc-list-item:has(> .toc-fold) > .toc-link.toc-link {
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  .toc-fold {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    /* The chevron beside the section's text, which sits low in its link (10px above, 5px below) */
-    padding: 5px 0 0;
-    border: 0;
-    border-start-end-radius: var(--radius-s);
-    border-end-end-radius: var(--radius-s);
-    background: none;
-    color: var(--color-text-muted);
-    cursor: pointer;
-
-    &:hover {
-      color: var(--color-text);
-    }
-
-    .toc-link.is-active-link + &,
-    .toc-list-item[data-folded]:has(.is-active-link) > & {
-      background: var(--color-accent-softer);
-      color: var(--color-accent);
-    }
-
-    .icon {
-      font-size: 1.125rem;
-      transform: rotate(180deg);
-      transition: transform var(--duration-s) ease;
-
-      @media (prefers-reduced-motion: reduce) {
-        transition: none;
-      }
-    }
-
-    &[aria-expanded="false"] .icon {
-      transform: none;
-    }
-  }
-}
-
-.article-toc__title {
-  display: none;
-}
-
-/* The header slides away on a fast scroll down (data-hidden, app.js): the table of contents, which sticks
-   under it, follows. The offset is overridden here, on the table itself, and not on :root where
-   site-header.css defines it, so that hiding the header restyles this element only. */
-:root:has(.site-header[data-hidden]) .article-toc {
-  --header-offset: 0px;
-}
-
-/* Past phones, style « Carte »: a card beside the text, sticky, always in sight. Phones alone keep the
-   « Sommaire » button above the text, which does not stick */
+/* Past phones, style « Carte »: beside the text */
 @media (width >= 48rem) {
   /* The text and its table of contents are centred as one block: the body grid (layout.css) keeps a
      track of the table's width and gap at its end, so the text moves towards the start by half of it and
      the table never sits against the edge of the window. Only where the table shows (same test as the
-     first-paint rule above). Set on the article, so that what follows the text and shares its column (the
-     author box, the comments: layout.css) moves with it */
+     first-paint rule of components/toc.css). Set on the article, so that what follows the text and shares
+     its column (the author box, the comments: layout.css) moves with it */
   :root[data-js]
     .article:is(:root[data-reading-style="card"] *, :root:not([data-reading-style]) [data-style="card"]):has(
       .article-body [data-article-content] > :is(h2, h3):not(.js-toc-ignore) ~ :is(h2, h3):not(.js-toc-ignore)
@@ -209,46 +39,9 @@
   .article:is(:root[data-reading-style="card"] *, :root:not([data-reading-style]) [data-style="card"]) .article-toc {
     /* The margin column along the whole article body (its four rows, layout.css): the disclosure is as
        tall as its list and sticks inside that area, so it stops at the end of the article instead of
-       sliding over the author box and the comments. It sticks itself: a sticky list inside it would scroll
-       away with it. The offset follows the header when it hides (--header-offset, app.js) */
-    z-index: 1;
+       sliding over the author box and the comments */
     grid-column: main-end / full-end;
     grid-row: 1 / -1;
-    margin: 0;
     padding-inline-start: var(--toc-gap);
-    position: sticky;
-    inset-block-start: calc(var(--header-offset, var(--header-height)) + var(--space-6));
-    align-self: start;
-    transition: inset-block-start var(--duration-m) var(--ease-out);
-
-    .article-toc__toggle {
-      display: none;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-    }
-
-    /* A card as the site's other cards: raised surface, hairline, soft shadow */
-    .article-toc__nav {
-      width: min(100%, var(--toc-width));
-      max-height: calc(100vh - var(--header-offset, var(--header-height)) - var(--space-9));
-      margin: 0;
-      padding: var(--space-5);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-l);
-      background: var(--color-surface);
-      box-shadow: var(--shadow-1);
-    }
-
-    .article-toc__title {
-      display: block;
-      margin: 0 0 var(--space-3);
-      color: var(--color-text);
-      font-size: var(--text-xl);
-      font-weight: var(--weight-semibold);
-    }
   }
 }
