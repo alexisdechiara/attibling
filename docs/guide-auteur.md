@@ -1163,8 +1163,9 @@ Dans les deux modes : rien n'est bloquant (pas de fond grisé, pas de mur, la pa
 le lien « Cookies et confidentialité » du texte ouvre le panneau, le × ferme **en refusant** (il le dit), Échap aussi ; la réponse est
 gardée **6 mois** puis la question revient (`attibling-consent`, avec la version de la question : si le
 thème change de catégories, il redemande) ; aucune case n'est pré-cochée ; le choix se retire aussi
-simplement dans le panneau. Un navigateur qui envoie **Global Privacy Control** ou **Do Not Track** est
-traité comme un refus : la carte ne s'affiche pas, les contenus restent masqués (un clic chacun, ou
+simplement dans le panneau, et le retrait vaut tout de suite : si un script accepté tourne sur la page, elle se
+recharge sans lui (un enregistreur de visites continuerait sinon jusqu'à la page suivante). Un navigateur qui
+envoie **Global Privacy Control** ou **Do Not Track** est traité comme un refus : la carte ne s'affiche pas, les contenus restent masqués (un clic chacun, ou
 « Accepter et afficher »), les scripts restent éteints. La carte se place juste après le lien d'évitement
 (premier élément atteint au clavier), sans prendre le focus ; position fixe, donc aucun décalage de la page ;
 un élément atteint au clavier défile toujours au-dessus d'elle, jamais dessous ; une fois la réponse donnée, le

@@ -1023,10 +1023,64 @@ describe("privacy: fallback consent mode (setting consent_notice)", () => {
 		const analytics = panel(page).locator('[data-consent-category="analytics"]');
 		await analytics.check();
 		assert.equal(await page.evaluate(() => window.__gatedRuns), 1);
-		await analytics.uncheck();
+		// Taken back: the page is loaded again at once, without the script (next test). Not uncheck(), which
+		// would look for the switch afterwards, in a panel that is gone
+		await analytics.click();
+		await until(() => page.evaluate(() => !window.__gatedRuns).catch(() => false), "the script is gone");
 		assert.equal(JSON.parse(await stored(page, "attibling-consent")).analytics, false);
-		await page.reload({ waitUntil: "load" });
-		assert.equal(await page.evaluate(() => window.__gatedRuns ?? 0), 0);
+		await dispose();
+	});
+
+	// A script cannot be unloaded: a session recorder would go on sending until the next page
+	it("an agreement taken back stops the scripts it started at once: the page is loaded again without them", async () => {
+		const clear = () =>
+			[...document.querySelectorAll("dialog[data-privacy-panel] [data-privacy-clear]")].forEach(el => el.click());
+		const otherTab = () => {
+			const value = JSON.stringify({ analytics: false, v: 1, at: Date.now() });
+			localStorage.setItem("attibling-consent", value);
+			window.dispatchEvent(new StorageEvent("storage", { key: "attibling-consent", newValue: value }));
+		};
+		for (const [name, withdraw] of [
+			["the panel's switch", page => panel(page).locator('[data-consent-category="analytics"]').click()],
+			["« Refuse all »", page => panel(page).locator('[data-consent-all="false"]').click()],
+			["the site's data cleared", page => page.evaluate(clear)],
+			["another tab", page => page.evaluate(otherTab)],
+		]) {
+			const { page, dispose } = await open({
+				render: home({ custom: { ...DEFAULT_CUSTOM, consent_notice: "Notice" } }),
+				bodyStart: GATED,
+			});
+			await openPanel(page);
+			await panel(page).locator('[data-consent-category="analytics"]').check();
+			assert.equal(await page.evaluate(() => window.__gatedRuns), 1, name);
+			await page.evaluate(() => (window.__samePage = true));
+			await withdraw(page);
+			await until(
+				() => page.evaluate(() => document.readyState === "complete" && !window.__samePage).catch(() => false),
+				`${name}: loaded again`,
+			);
+			await page.waitForTimeout(300);
+			assert.equal(await page.evaluate(() => window.__gatedRuns ?? 0), 0, `${name}: the script stays off`);
+			await dispose();
+		}
+	});
+
+	it("does not load the page again when no script was started by the agreement taken back", async () => {
+		const { page, dispose } = await open({
+			render: home({ custom: { ...DEFAULT_CUSTOM, consent_notice: "Notice" } }),
+			bodyStart: GATED + GATED_OTHER,
+		});
+		await page.evaluate(() => (window.__samePage = true));
+		await openPanel(page);
+		const category = name => panel(page).locator(`[data-consent-category="${name}"]`);
+		// Refused without having been accepted; embeds accepted then refused, while « analytics » runs
+		await panel(page).locator('[data-consent-all="false"]').click();
+		await category("analytics").check();
+		await category("embeds").check();
+		await category("embeds").uncheck();
+		await page.waitForTimeout(500);
+		assert.equal(await page.evaluate(() => window.__samePage), true);
+		assert.equal(await page.evaluate(() => window.__gatedRuns), 1);
 		await dispose();
 	});
 

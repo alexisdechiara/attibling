@@ -5,10 +5,20 @@
 //    when the page holds a script the site owner gated with data-consent whose kind the reader has not
 //    answered yet, a notice asks about those kinds (notice.js). « Banner » shows it at once; « Notice »
 //    after the reader scrolls a little or after 12 seconds. Accepting runs the gated scripts
-//    (choices.js). Embeds never bring the notice: each one's facade asks for itself (embeds.js).
+//    (choices.js), taking the agreement back loads the page again without them. Embeds never bring the
+//    notice: each one's facade asks for itself (embeds.js).
 //  - A refusal of the visit statistics follows the site from Plausible to Umami, and back (choices.js).
 //  - window.attiblingConsent: a small API for the owner's own code (see docs/guide-auteur.md).
-import { activateGated, consent, consentMode, gatedCategories, setUpGoogleConsent, visits } from "./choices";
+import {
+	activateGated,
+	consent,
+	CONSENT_KEY,
+	consentMode,
+	gatedCategories,
+	setUpGoogleConsent,
+	stopWithdrawn,
+	visits,
+} from "./choices";
 
 export const NOTICE_DELAY = 12000;
 // Cleared on sign-out: the member's lists, their « Reprendre la lecture » choice, display settings and the
@@ -72,6 +82,13 @@ export const setUpPrivacy = () => {
 	// Google Consent Mode v2 defaults (only with a Google tag), before any gated script runs
 	setUpGoogleConsent();
 	activateGated();
+
+	// An agreement taken back: an answer, the data cleared (« attibling:privacy »), or another tab
+	window.addEventListener("attibling:consent", stopWithdrawn);
+	window.addEventListener("attibling:privacy", stopWithdrawn);
+	window.addEventListener("storage", event => {
+		if (event.key === null || event.key === CONSENT_KEY) stopWithdrawn();
+	});
 
 	// The notice, only when a gated script of this page waits for an answer
 	const ask = () => {

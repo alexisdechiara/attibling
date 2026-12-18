@@ -17,6 +17,7 @@
 //                      otherwise in the panel
 //   activateGated()    runs the owner's gated scripts (<script type="text/plain" data-consent="analytics">,
 //                      <template data-consent="other">) whose category was accepted
+//   stopWithdrawn()    loads the page again when the agreement one of them ran with is taken back
 //
 // Events on window: "attibling:privacy" (preferences changed), "attibling:consent" (detail: the choices),
 // "attibling:embeds" (per-service choices changed).
@@ -209,6 +210,14 @@ export const activateGated = (root = document) => {
 		script.textContent = el.textContent;
 		el.after(script);
 	}
+};
+
+// An agreement taken back (the panel, the data cleared, another tab) holds at once: a script that runs
+// cannot be unloaded (a session recorder would go on sending until the next page), so the page is loaded
+// again, without it. Nothing to do when none of this page's scripts ran with that agreement.
+export const stopWithdrawn = () => {
+	const ran = [...document.querySelectorAll("[data-consent-done]")];
+	if (ran.some(el => consent.get(categoryOf(el)) !== true)) location.reload();
 };
 
 // --- Google Consent Mode v2 ------------------------------------------------------------------------
