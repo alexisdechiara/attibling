@@ -166,9 +166,43 @@ data-consent: the fallback consent mode of the theme setting consent_notice (src
     partials/embed-consent.hbs). Until the script replaces them, the blocked frames are hidden; without
     JavaScript a sentence takes their place. Only when the owner turns on « Consent tools » (setting
     consent_tools, off by default) in the fallback consent mode, the common analytics / tag / ads services
-    are added (partials/privacy/consent-hosts.hbs), for the scripts gated with data-consent. --}}
+    are added (partials/privacy/consent-hosts.hbs), for the scripts gated with data-consent, with the
+    addresses of those scripts themselves: the policy is then written by a short script, which reads them.
+    The policy itself: partials/privacy/policy.hbs. --}}
     {{#is "post, page"}}{{#if @custom.embed_consent}}
-      <meta http-equiv="Content-Security-Policy" content="frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.hcaptcha.com https://challenges.cloudflare.com{{> "privacy/consent-hosts" kind="frame"}}; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://js.stripe.com https://*.hcaptcha.com https://challenges.cloudflare.com{{> "privacy/consent-hosts" kind="script"}}; object-src 'none'; base-uri 'self'">
+      {{#if @custom.consent_tools}}
+        <script data-policy="{{> "privacy/policy"}}">
+          // @license magnet:?xt=urn:btih:d3d9a9a6595521f9666a5e94cc830dab83b65699&dn=expat.txt Expat
+          // « Consent tools » on: the policy also lets through the addresses of the scripts the owner gated
+          // with data-consent above (site or post header code injection), whatever the service, e.g. one on
+          // the owner's own server. They still wait for the reader's agreement (src/js/privacy/choices.js).
+          (function () {
+            var policy = document.currentScript.getAttribute('data-policy')
+            try {
+              if (document.documentElement.hasAttribute('data-consent')) {
+                var hosts = ''
+                var add = function (script) {
+                  var origin = new URL(script.getAttribute('src'), location.href).origin
+                  if (/^https?:/.test(origin) && origin !== location.origin && hosts.indexOf(' ' + origin + ' ') < 0) hosts += ' ' + origin + ' '
+                }
+                document.querySelectorAll('script[type="text/plain"][data-consent][src]').forEach(add)
+                document.querySelectorAll('template[data-consent]').forEach(function (template) {
+                  template.content.querySelectorAll('script[src]').forEach(add)
+                })
+                policy = policy.replace("script-src 'self'", "script-src 'self'" + hosts.replace(/ +/g, ' ').replace(/ $/, ''))
+              }
+            } catch (e) {}
+            var meta = document.createElement('meta')
+            meta.httpEquiv = 'Content-Security-Policy'
+            meta.content = policy
+            document.head.appendChild(meta)
+          })()
+          // @license-end
+        </script>
+        <noscript><meta http-equiv="Content-Security-Policy" content="{{> "privacy/policy"}}"></noscript>
+      {{else}}
+        <meta http-equiv="Content-Security-Policy" content="{{> "privacy/policy"}}">
+      {{/if}}
       <style>main iframe[src]:not([src^="/"], [src^="about:"], [src^="{{@site.url}}"], [data-embed-frame]) { visibility: hidden; }</style>
       <noscript><style>
         main iframe[src]:not([src^="/"], [src^="about:"], [src^="{{@site.url}}"]) { display: none !important; }

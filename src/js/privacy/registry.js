@@ -76,6 +76,14 @@ export const STORAGE = [
 		lifetime: "until-cleared",
 	},
 	{
+		key: "umami.disabled",
+		storage: "local",
+		by: "theme",
+		audience: "all",
+		category: "choice",
+		lifetime: "until-cleared",
+	},
+	{
 		key: "attibling-reading",
 		storage: "local",
 		by: "theme",

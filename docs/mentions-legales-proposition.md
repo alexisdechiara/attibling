@@ -116,7 +116,7 @@ Les e-mails du site ne contiennent ni image de suivi ni lien de suivi : je ne sa
 
 ### Statistiques de fréquentation
 
-Le site mesure sa fréquentation avec [Plausible](https://plausible.io/data-policy), installé sur `analytics.geekly.blog`, sur le même serveur que le site. Plausible ne dépose aucun cookie et, selon sa documentation, ne conserve pas votre adresse IP : il compte les pages vues, le site d'où vous venez, le type d'appareil, le navigateur et le pays, sans pouvoir vous suivre d'un jour à l'autre ni d'un site à l'autre. Les statistiques conservées ne permettent de reconnaître personne.
+Le site mesure sa fréquentation avec [Umami](https://umami.is), installé sur `umami.example.com`, sur le même serveur que le site. Umami ne dépose aucun cookie et n'enregistre pas votre adresse IP avec vos visites : il compte les pages vues, le site d'où vous venez, votre localisation approximative (pays, région, ville), la langue, le type d'appareil, la taille de l'écran et le navigateur, sans pouvoir vous suivre d'un jour à l'autre ni d'un site à l'autre. Les statistiques conservées ne permettent de reconnaître personne.
 
 - **Base légale** : l'intérêt légitime de l'éditeur à connaître l'audience de son site.
 
@@ -164,7 +164,7 @@ Les polices, les images et les scripts du site viennent du site lui-même, à ce
 - **Bunny Fonts** (`fonts.bunny.net`) : seulement si un abonné choisit une autre police dans ses réglages d'affichage. Ce service déclare ne garder aucun journal et ne suivre personne.
 - **Unsplash** (`images.unsplash.com`) : les photos d'illustration qui viennent de cette photothèque.
 - **Images d'autres sites** : quelques articles affichent une image (capture, logo) directement depuis le site qui la publie.
-- **Plausible** (`analytics.geekly.blog`) : les statistiques décrites plus haut, sur le serveur du site.
+- **Umami** (`umami.example.com`) : les statistiques décrites plus haut, sur le serveur du site.
 
 **Vidéos YouTube et publications X.** Certains articles intègrent des vidéos YouTube, des publications X (Twitter) ou d'autres contenus venant d'un autre site. Rien n’est demandé à ces services tant que vous n’avez pas accepté (l’encadré qui remplace chaque contenu le propose) ; ce choix se règle sur la page [Cookies et confidentialité](https://geekly.blog/cookies/).
 
@@ -194,7 +194,7 @@ Cette page peut évoluer, par exemple quand le site change de prestataire. La da
 | Éditeur, adresse, directeur de la publication, contact | Page actuelle : « Propriétaire : Alexis De Chiara – 50 boulevard Stalingrad 06300 Nice », « Responsable publication : Alexis De Chiara – pro@alexisdechiara.fr » ; page « À propos » : « GEEKLY est une publication indépendante lancée en janvier 2023 par Alexis De Chiara » | Repris tels quels |
 | Hébergeur | Page actuelle : « Hostinger – Rue Švitrigailos 34 03230 Vilnius, Lituanie +37064503378 », « hébergé chez un prestataire sur le territoire de l'Union Européenne » ; l'adresse IP du site (62.72.18.119, 2a02:4780:…) appartient au réseau « HOSTINGER-HOSTING » (base RIPE) ; DNS chez Hostinger | Hostinger, à l'adresse publiée, Union européenne |
 | Ghost installé par l'éditeur | Le site répond depuis un serveur Hostinger (`x-powered-by: Express`, Ghost 6 auto-hébergé), pas depuis Ghost(Pro) | « installé sur un serveur loué chez Hostinger » |
-| Plausible | `analytics.geekly.blog` pointe vers la même adresse IP que le site ; le serveur répond `server: Cowboy` (Plausible Community Edition, auto-hébergé) | « sur le même serveur que le site » |
+| Umami | Remplacez `umami.example.com` par l'adresse du vôtre ; il est sur le même serveur que le site (même adresse IP, vérifié le 18 décembre 2026) ; « d'un jour à l'autre » suppose `SALT_ROTATION=day` (Umami 3.5 ou plus récent) | « sur le même serveur que le site » |
 | Origine des inscriptions (`ghost-history`) | Le site charge `/public/member-attribution.min.js` : le réglage Ghost « Member sources » est activé (19 novembre) | Mise à jour du 20 novembre : à désactiver (préalable) ; « la page depuis laquelle vous vous êtes abonné » retiré |
 | Newsletter | Une newsletter « GEEKLY », inscription automatique à l'abonnement (`subscribe_on_signup`) ; adresse d'envoi `noreply@geekly.blog` ; envoi des articles par e-mail désactivé par défaut dans l'éditeur (`editor_default_email_recipients: disabled`) ; aucun enregistrement MX ou SPF public ne désigne un prestataire | Service d'envoi non nommé ; suivi des ouvertures décrit « quand la newsletter vous est envoyée » |
 | Commentaires | `comments_enabled: all` (tous les abonnés) | Section gardée |

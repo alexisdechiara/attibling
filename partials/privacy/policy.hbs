@@ -1,0 +1,8 @@
+{{~!--
+The embeds' Content-Security-Policy (default.hbs, posts and pages, setting embed_consent): no frame and no
+script from another site, except what Ghost needs (Portal, search, comments, payment) and, with « Consent
+tools » on, the usual audience measurement and advertising services (privacy/consent-hosts.hbs). Its
+"script-src 'self'" is also where default.hbs adds the addresses of the owner's gated scripts.
+--~}}
+frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.hcaptcha.com https://challenges.cloudflare.com{{> "privacy/consent-hosts" kind="frame"}}; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://js.stripe.com https://*.hcaptcha.com https://challenges.cloudflare.com{{> "privacy/consent-hosts" kind="script"}}; object-src 'none'; base-uri 'self'
+{{~!-- (no line break at the end: this is the value of an attribute) --}}

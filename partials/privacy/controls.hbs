@@ -8,7 +8,8 @@ apply (a group stays hidden otherwise) and keeps every switch in step with what 
   - embeds: « Contenus intégrés », one group: in the fallback consent mode, a switch for all of them
     first (the consent answer), then the services one by one (localStorage attibling-embeds), which
     take precedence; turning the first switch on or off sets every service the same way;
-  - plausible: when the page loads Plausible, « count my visits » (its own flag plausible_ignore);
+  - visits: when the page loads Plausible or Umami, « count my visits » (the tool's own flag,
+    plausible_ignore or umami.disabled; controls.js puts its name in place of {tool});
   - members: signed-in members, « remember where I stop » (« Reprendre la lecture »);
   - data: what this browser holds for the site, and « clear ».
 Switches are checkboxes with role="switch", wrapped in their label; controls.js names each by its label
@@ -50,11 +51,11 @@ only and describes it by its hint (aria-labelledby / aria-describedby). Paramete
     </fieldset>
   </fieldset>
 
-  <fieldset class="privacy-group" data-privacy-group="plausible" hidden>
+  <fieldset class="privacy-group" data-privacy-group="visits" hidden>
     <legend class="privacy-group__title">{{t "Visit statistics"}}</legend>
     <label class="privacy-switch">
-      <span class="privacy-switch__text"><span class="privacy-switch__label">{{t "Count my visits"}}</span><span class="privacy-switch__hint">{{t "Audience measurement without cookies (Plausible): pages viewed, referring site, country, type of device, never who you are. Off: this browser is no longer counted."}}</span></span>
-      <input type="checkbox" role="switch" data-plausible-toggle>
+      <span class="privacy-switch__text"><span class="privacy-switch__label">{{t "Count my visits"}}</span><span class="privacy-switch__hint" data-visits-hint>{{t "Audience measurement without cookies ({tool}): pages viewed, referring site, approximate location, type of device, never who you are. Off: this browser is no longer counted." tool="{tool}"}}</span></span>
+      <input type="checkbox" role="switch" data-visits-toggle>
     </label>
   </fieldset>
 

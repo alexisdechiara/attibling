@@ -254,32 +254,64 @@ export const setUpGoogleConsent = () => {
 	return true;
 };
 
-// --- Plausible (cookie-free audience measurement): its own opt-out flag -----------------------------
-// The script ignores the visits of a browser where localStorage.plausible_ignore is "true"
-// (https://plausible.io/docs/excluding-localstorage). The theme only offers the switch.
+// --- Visit statistics (cookie-free audience measurement): the tool's own opt-out flag ----------------
+// Each tool ignores the visits of a browser where localStorage holds its flag; the theme only offers the
+// switch (« Compter mes visites »), one for all the tools the page loads:
+//   Plausible   plausible_ignore = "true" (https://plausible.io/docs/excluding-localstorage)
+//   Umami       umami.disabled = any value (https://docs.umami.is/docs/exclude-my-own-visits); its script
+//               always carries data-website-id, whatever its name and address
 export const PLAUSIBLE_KEY = "plausible_ignore";
+export const UMAMI_KEY = "umami.disabled";
 
-export const plausibleOnPage = () =>
-	typeof window.plausible === "function" ||
-	[...document.querySelectorAll("script[src]")].some(s =>
-		/\/js\/(script|plausible|pa-)[\w.-]*\.js(\?|$)/.test(s.getAttribute("src")),
-	);
+const VISIT_TOOLS = [
+	{
+		name: "Plausible",
+		key: PLAUSIBLE_KEY,
+		value: "true",
+		onPage: () =>
+			typeof window.plausible === "function" ||
+			[...document.querySelectorAll("script[src]")].some(s =>
+				/\/js\/(script|plausible|pa-)[\w.-]*\.js(\?|$)/.test(s.getAttribute("src")),
+			),
+	},
+	{
+		name: "Umami",
+		key: UMAMI_KEY,
+		value: "1",
+		// (not Umami's recorder, heat maps and replay, which waits for the agreement: data-consent)
+		onPage: () => Boolean(document.querySelector("script[data-website-id]:not([data-consent])")),
+	},
+];
 
-export const plausible = {
+export const visits = {
+	// The names of the tools the page loads
+	tools: () => VISIT_TOOLS.filter(tool => tool.onPage()).map(tool => tool.name),
+	// Counted, unless the reader refused (a refusal given to any of the tools holds for all)
 	counted() {
 		try {
-			return localStorage.getItem(PLAUSIBLE_KEY) !== "true";
+			return localStorage.getItem(PLAUSIBLE_KEY) !== "true" && !localStorage.getItem(UMAMI_KEY);
 		} catch {
 			return true;
 		}
 	},
-	count(on) {
+	// The flag of each tool the page loads; those of the tools it does not load are removed
+	write(on) {
 		try {
-			if (on) localStorage.removeItem(PLAUSIBLE_KEY);
-			else localStorage.setItem(PLAUSIBLE_KEY, "true");
+			for (const { key, value, onPage } of VISIT_TOOLS) {
+				if (on || !onPage()) localStorage.removeItem(key);
+				else localStorage.setItem(key, value);
+			}
 		} catch {
 			// storage blocked
 		}
+	},
+	count(on) {
+		visits.write(on);
 		emit("attibling:privacy", preferences.get());
+	},
+	// The site moved from one tool to another: the reader's refusal goes with it. Called on every page;
+	// before Umami counts the visit (it waits for the page to be complete, the theme's scripts do not)
+	keepRefusal() {
+		if (!visits.counted() && visits.tools().length) visits.write(false);
 	},
 };

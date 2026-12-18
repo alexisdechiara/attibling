@@ -6,8 +6,9 @@
 //    answered yet, a notice asks about those kinds (notice.js). « Banner » shows it at once; « Notice »
 //    after the reader scrolls a little or after 12 seconds. Accepting runs the gated scripts
 //    (choices.js). Embeds never bring the notice: each one's facade asks for itself (embeds.js).
+//  - A refusal of the visit statistics follows the site from Plausible to Umami, and back (choices.js).
 //  - window.attiblingConsent: a small API for the owner's own code (see docs/guide-auteur.md).
-import { activateGated, consent, consentMode, gatedCategories, setUpGoogleConsent } from "./choices";
+import { activateGated, consent, consentMode, gatedCategories, setUpGoogleConsent, visits } from "./choices";
 
 export const NOTICE_DELAY = 12000;
 // Cleared on sign-out: the member's lists, their « Reprendre la lecture » choice, display settings and the
@@ -26,6 +27,8 @@ const openPanel = () => import("./panel").then(({ openPanel: open }) => open());
 const showNotice = () => import("./notice").then(({ showNotice: show }) => show({ openPanel }));
 
 export const setUpPrivacy = () => {
+	visits.keepRefusal();
+
 	window.attiblingConsent = {
 		get: category => consent.get(category),
 		set: choices => consent.set(choices),

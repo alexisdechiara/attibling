@@ -237,7 +237,8 @@ export const renderTemplate = (name, options = {}) => {
 			blocks[name] = (blocks[name] || "") + opts.fn(this);
 			return "";
 		},
-		ghost_head: () => safe('<meta name="generator" content="Ghost 6.0">'),
+		// With the site's header code injection (Settings > Code injection), as Ghost prints it
+		ghost_head: () => safe(`<meta name="generator" content="Ghost 6.0">${settings.codeinjection_head || ""}`),
 		// The site's footer code injection (Settings > Code injection), as Ghost prints it
 		ghost_foot: () => safe(settings.codeinjection_foot || ""),
 		body_class: () => `${contexts.includes("home") ? "home-template" : `${contexts[0]}-template`}`,

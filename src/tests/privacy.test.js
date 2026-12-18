@@ -1,5 +1,5 @@
 // Privacy (src/js/privacy/, partials/privacy/): nothing on arrival by default, the footer's « Cookies et
-// confidentialité » panel, the page of that name, the embeds' contextual consent, Plausible's opt-out,
+// confidentialité » panel, the page of that name, the embeds' contextual consent, the opt-out of the visit statistics,
 // « Reprendre la lecture » off, and the fallback consent mode (setting consent_notice: Notice, Banner).
 import { describe, it, beforeAll as before, afterAll as after } from "vite-plus/test";
 import assert from "node:assert/strict";
@@ -14,6 +14,13 @@ const YOUTUBE_CARD =
 const PHONE = { width: 390, height: 844 };
 const WIDE = { width: 1440, height: 900 };
 const PLAUSIBLE = '<script defer data-domain="example.com" src="https://analytics.example.org/js/script.js"></script>';
+// Umami's tag, and what its script does (github.com/umami-software/umami, src/tracker/index.ts): the visit
+// is sent once the page is complete, unless localStorage holds « umami.disabled » (any value)
+const UMAMI =
+	'<script defer src="https://stats.example.org/script.js" data-website-id="b59e9c65-ae32-47f1-8400-119fcf4861c4"></script>';
+const UMAMI_SENDS = `<script>document.addEventListener("readystatechange", () => {
+	if (document.readyState === "complete") window.__umamiCounted = !localStorage.getItem("umami.disabled");
+});</script>`;
 // A script the owner gated (Code injection): it counts its runs
 const GATED =
 	'<script type="text/plain" data-consent="analytics">window.__gatedRuns = (window.__gatedRuns || 0) + 1;</script>';
@@ -65,7 +72,7 @@ describe("privacy: nothing without something to ask", () => {
 			}));
 			assert.deepEqual(state, { mode: "notice", notice: 0, dialogOpen: false });
 			const written = (await storageWrites()).map(([key]) => key);
-			for (const key of ["attibling-consent", "attibling-privacy", "plausible_ignore"])
+			for (const key of ["attibling-consent", "attibling-privacy", "plausible_ignore", "umami.disabled"])
 				assert.ok(!written.includes(key), `${key} written on arrival`);
 			// The footer's way in is there, quietly
 			const link = page.locator(".site-footer [data-privacy-open]");
@@ -213,22 +220,64 @@ describe("privacy: the preferences panel", () => {
 		await dispose();
 	});
 
-	it("offers Plausible's own opt-out when the page loads Plausible, and only then", async () => {
-		const { page, dispose } = await open({ render: home(), bodyStart: PLAUSIBLE });
+	for (const [tool, tag, key, value] of [
+		["Plausible", PLAUSIBLE, "plausible_ignore", "true"],
+		["Umami", UMAMI, "umami.disabled", "1"],
+	]) {
+		it(`offers ${tool}'s own opt-out when the page loads it`, async () => {
+			const { page, dispose } = await open({ render: home(), bodyStart: tag });
+			await openPanel(page);
+			const toggle = panel(page).locator("[data-visits-toggle]");
+			assert.equal(await toggle.isVisible(), true);
+			assert.equal(await toggle.isChecked(), true, "counted by default");
+			const hint = await panel(page).locator("[data-visits-hint]").textContent();
+			assert.ok(hint.includes(`(${tool})`), `the tool is named: ${hint}`);
+			await toggle.uncheck();
+			assert.deepEqual(
+				await page.evaluate(() => ({ ...localStorage })),
+				{ [key]: value },
+				"its flag, and only its own",
+			);
+			await toggle.check();
+			assert.equal(await stored(page, key), null);
+			await dispose();
+		});
+	}
+
+	it("offers no opt-out of the visit statistics when the page loads no such tool", async () => {
+		const { page, dispose } = await open({ render: home() });
 		await openPanel(page);
-		const toggle = panel(page).locator("[data-plausible-toggle]");
-		assert.equal(await toggle.isVisible(), true);
-		assert.equal(await toggle.isChecked(), true, "counted by default");
-		await toggle.uncheck();
-		assert.equal(await stored(page, "plausible_ignore"), "true");
+		assert.equal(await panel(page).locator("[data-visits-toggle]").isVisible(), false);
+		await dispose();
+	});
+
+	it("sets the flags of both tools while the page loads both", async () => {
+		const { page, dispose } = await open({ render: home(), bodyStart: PLAUSIBLE + UMAMI });
+		await openPanel(page);
+		assert.ok((await panel(page).locator("[data-visits-hint]").textContent()).includes("(Plausible, Umami)"));
+		await panel(page).locator("[data-visits-toggle]").uncheck();
+		assert.deepEqual([await stored(page, "plausible_ignore"), await stored(page, "umami.disabled")], ["true", "1"]);
+		await dispose();
+	});
+
+	it("keeps a reader's refusal when the site moves from Plausible to Umami, from the first page", async () => {
+		const { page, dispose } = await open({
+			render: home(),
+			bodyStart: UMAMI + UMAMI_SENDS,
+			storage: { plausible_ignore: "true" },
+		});
+		assert.equal(await page.evaluate(() => window.__umamiCounted), false, "not counted once");
+		assert.deepEqual([await stored(page, "plausible_ignore"), await stored(page, "umami.disabled")], [null, "1"]);
+		await openPanel(page);
+		const toggle = panel(page).locator("[data-visits-toggle]");
+		assert.equal(await toggle.isChecked(), false);
 		await toggle.check();
-		assert.equal(await stored(page, "plausible_ignore"), null);
+		assert.equal(await stored(page, "umami.disabled"), null);
 		await dispose();
 
-		const without = await open({ render: home() });
-		await openPanel(without.page);
-		assert.equal(await panel(without.page).locator("[data-plausible-toggle]").isVisible(), false);
-		await without.dispose();
+		const counted = await open({ render: home(), bodyStart: UMAMI + UMAMI_SENDS });
+		assert.equal(await counted.page.evaluate(() => window.__umamiCounted), true, "counted without a refusal");
+		await counted.dispose();
 	});
 
 	it("lets a member turn « Reprendre la lecture » off: the list is cleared and nothing more is written", async () => {
@@ -580,6 +629,65 @@ describe("privacy: fallback consent mode (setting consent_notice)", () => {
 			assert.match(open, /frame-src [^;]*https:\/\/\*\.doubleclick\.net/, mode);
 			assert.doesNotMatch(open, /youtube|twitter/);
 		}
+	});
+
+	// Umami's recorder (heat maps, session replay) on the owner's own server, gated, in the site's header
+	const RECORDER = "https://stats.example.org/recorder.js";
+	const gatedHead =
+		`<script type="text/plain" data-consent="analytics" src="${RECORDER}" data-website-id="b59e9c65"></script>` +
+		'<template data-consent="other"><script src="https://widget.example.net/w.js"></script></template>';
+	const withHead = (settings, head = gatedHead) => {
+		const render = article({ html: LONG, custom: { ...ARTICLE_CUSTOM, ...settings } });
+		render.site.settings.codeinjection_head = head;
+		return render;
+	};
+
+	it("« Consent tools » lets the gated scripts of any address run on a post, after the agreement only", async () => {
+		const { page, requests, dispose } = await open({ render: withHead({ consent_tools: true }) });
+		const asked = () => requests.includes(RECORDER);
+		await page.locator("[data-embed-facade]").waitFor();
+		assert.equal(asked(), false, "not before the agreement");
+		const policy = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', "content");
+		const scripts = policy.match(/script-src ([^;]*)/)[1].split(" ");
+		assert.ok(scripts.includes("https://stats.example.org") && scripts.includes("https://widget.example.net"), policy);
+		assert.equal(await page.locator('meta[http-equiv="Content-Security-Policy"]').count(), 1, "one policy");
+		await page.evaluate(() => window.attiblingConsent.set({ analytics: true }));
+		await until(asked, "the recorder is asked for once accepted");
+		assert.ok(!requests.includes("https://widget.example.net/w.js"), "the kind not accepted still waits");
+		assert.ok(!requests.some(url => url.includes("youtube")), "embeds stay blocked");
+		await dispose();
+	});
+
+	it("adds no address to the policy without « Consent tools », without a consent mode, or for a script not gated", async () => {
+		const plain = `<script defer src="${RECORDER}" data-website-id="b59e9c65"></script>`;
+		for (const [settings, head] of [
+			[{}, gatedHead],
+			[{ consent_notice: "None", consent_tools: true }, gatedHead],
+			[{ consent_tools: true }, plain],
+		]) {
+			const { page, dispose } = await open({ render: withHead(settings, head) });
+			const policy = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', "content");
+			assert.match(policy, /script-src 'self' /);
+			assert.doesNotMatch(policy, /example\.(org|net)/, JSON.stringify(settings));
+			await dispose();
+		}
+	});
+
+	it("keeps embeds blocked without JavaScript when « Consent tools » is on", async () => {
+		const { requests, dispose } = await open({ render: withHead({ consent_tools: true }), javaScriptEnabled: false });
+		assert.deepEqual(
+			requests.filter(url => /youtube|example/.test(url)),
+			[],
+		);
+		await dispose();
+	});
+
+	it("offers no « Compter mes visites » for a script that waits for the agreement", async () => {
+		const { page, dispose } = await open({ render: withHead({ consent_tools: true }) });
+		await openPanel(page);
+		assert.equal(await panel(page).locator("[data-visits-toggle]").isVisible(), false);
+		assert.equal(await panel(page).locator('[data-consent-category="analytics"]').isVisible(), true);
+		await dispose();
 	});
 
 	it("« Notice »: nothing on arrival, a card after a little scrolling, out of the way; the gated script waits", async () => {

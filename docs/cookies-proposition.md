@@ -5,8 +5,9 @@
 > textes de la CNIL et de l'EDPB cités dans `docs/guide-auteur.md` (« Cookies et confidentialité »).
 >
 > - **Préalables**, sans quoi le texte dirait faux : dans Ghost Admin → Settings → **Analytics**, désactivez
->   *Newsletter opens*, *Newsletter clicks* et *Member sources* ; dans Settings → **Code injection**, ne
->   gardez que Plausible (retirez les polices Google) ; laissez le réglage du thème *Consent notice* sur
+>   *Newsletter opens*, *Newsletter clicks* et *Member sources* ; sur le serveur d'Umami, mettez
+>   `SALT_ROTATION=day` (Umami 3.5 ou plus récent), et remplacez `umami.example.com` par son adresse ; dans Settings → **Code injection**, ne
+>   gardez que la ligne d'Umami (retirez les polices Google) ; laissez le réglage du thème *Consent notice* sur
 >   `Notice` (défaut : aucune carte, chaque vidéo ou publication d'un autre site demande l'accord dans son
 >   encadré) et *Consent tools* éteint. Si vous gardez l'un de ces suivis, voir « Si vous gardez… » à la fin.
 > - Créez la page : Pages → New page, titre « Cookies et confidentialité », **Page URL** = `cookies`
@@ -62,7 +63,7 @@ C'est cet encadré qui vous demande votre accord, à l'endroit du contenu ; aucu
 
 ## Les statistiques de visite
 
-Le site compte ses visites avec [Plausible](https://plausible.io/data-policy), installé sur son propre serveur (`analytics.geekly.blog`). Plausible ne dépose aucun cookie et ne garde pas votre adresse IP : il compte les pages vues, le site d'où vous venez, le pays, le type d'appareil et de navigateur, sans pouvoir vous reconnaître d'un jour à l'autre ni d'un site à l'autre. Ces statistiques servent seulement à savoir quels articles sont lus. Pour ne plus être compté, désactivez « Compter mes visites » ci-dessous.
+Le site compte ses visites avec [Umami](https://umami.is), installé sur son propre serveur (`umami.example.com`). Umami ne dépose aucun cookie et n'enregistre pas votre adresse IP avec vos visites : il compte les pages vues, le site d'où vous venez, votre localisation approximative (pays, région, ville), la langue, le type d'appareil, la taille de l'écran et le navigateur, sans pouvoir vous reconnaître d'un jour à l'autre ni d'un site à l'autre. Ces statistiques servent seulement à savoir quels articles sont lus. Pour ne plus être compté, désactivez « Compter mes visites » ci-dessous.
 
 ## Les autres services contactés
 
@@ -82,6 +83,9 @@ Pour toute question : [pro@alexisdechiara.fr](mailto:pro@alexisdechiara.fr). Vos
 
 - **Ouvertures et clics des newsletters gardés** (Settings → Analytics) : retirez la ligne « Il ne mesure pas l'ouverture des newsletters… » ; depuis la recommandation de la CNIL publiée le 14 avril 2026, il faut l'accord de l'abonné pour le pixel d'ouverture (et, par prudence, pour les liens de suivi), par exemple une case non cochée au moment de l'inscription — ce que Portal ne propose pas aujourd'hui. Le plus simple reste de les désactiver.
 - **Member sources gardé** : Ghost note les pages vues pendant la visite (`ghost-history`) et les associe à votre compte si vous vous abonnez ; il faudrait l'accord préalable du lecteur, que le thème ne peut pas recueillir pour un script de Ghost. Désactivez-le.
+- **Les cartes thermiques d'Umami** (guide, « Cartes thermiques d'Umami ») : une petite carte demande alors l'accord. Remplacez la première phrase et le début de la deuxième (« GEEKLY n'affiche pas… Une seule chose demande votre accord : les vidéos… à certains articles. ») par : « Rien de ce que le site garde dans votre navigateur ne sert à vous suivre ou à vous montrer de la publicité. Deux choses demandent votre accord : les cartes thermiques, qu'une petite carte vous propose, et les vidéos et publications d'autres sites (YouTube, X…) intégrées à certains articles. » Dans « Les contenus d'autres sites », retirez « aucune autre fenêtre ne s'affiche ». Puis ajoutez à la fin de « Les statistiques de visite » :
+
+  > Si vous l'acceptez, le site note aussi, pour une partie des visites, où vous cliquez et jusqu'où vous descendez dans la page, pour améliorer la mise en page. Ces données vont dans le même outil, sur le même serveur, et s'affichent regroupées par page. Sans votre accord, rien de cela n'est noté. Votre réponse est gardée 6 mois ; vous pouvez la changer ci-dessous (« Mesure d'audience »).
 - **Un outil de mesure ou de publicité qui demande l'accord** (Google Analytics, AdSense, pixel Meta…) : la première phrase de la page devient fausse. Gardez le réglage du thème *Consent notice* sur *Notice* (ou *Banner* pour un outil qui doit compter dès la première page), marquez ses scripts `data-consent`, allumez *Consent tools* (guide, « Brancher un outil… ») et décrivez l'outil ici (qui, quoi, combien de temps).
 
 ## D'où viennent les affirmations
@@ -91,5 +95,5 @@ Pour toute question : [pro@alexisdechiara.fr](mailto:pro@alexisdechiara.fr). Vos
 | Aucun cookie pour un visiteur ; `ghost-members-ssr` 6 mois | Thème : aucun `document.cookie` ; Ghost 6.78 `members-ssr.js` : 184 jours, `HttpOnly` ; audit du 19 novembre 2026 (aucun cookie observé pour un visiteur) |
 | Préférences et listes dans le navigateur, rien d'envoyé | `src/js/privacy/registry.js` et le test qui le relie au code (`src/tests/document.test.js`) |
 | Rien chargé depuis YouTube / X avant le clic | `src/tests/embeds.test.js` (aucune requête observée), règle CSP de `default.hbs` |
-| Plausible sans cookie, IP non gardée | https://plausible.io/data-policy (lu le 20 novembre 2026) |
+| Umami sans cookie, IP non enregistrée avec les visites, empreinte du jour (`SALT_ROTATION=day`) | https://docs.umami.is/docs/faq et code d'Umami 3.5.1 (lus le 18 décembre 2026) |
 | Pas de suivi des newsletters, pas de « Member sources » | **À faire par vous** (préalables ci-dessus) |

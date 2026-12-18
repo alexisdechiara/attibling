@@ -5,7 +5,8 @@ consent mode (setting consent_notice = Notice or Banner): the common audience me
 and advertising services, so that a script the owner gated with data-consent (and whatever it loads) can
 run on posts and pages once the reader accepts. Off, the policy is exactly the one of None: such a
 script pasted without data-consent stays blocked on posts and pages. Not listed (YouTube, X…): embeds
-keep their facade. Another service: see docs/guide-auteur.md (« Brancher un outil… »).
+keep their facade. Another service needs no line here: default.hbs adds the address of every script gated
+with data-consent in the header code injection. These are the services that load more scripts of their own.
 Parameter kind="script" or kind="frame".
 --~}}
 {{~#if @custom.consent_tools}}{{#match @custom.consent_notice "None"}}{{else}}{{#if @custom.consent_notice~}}

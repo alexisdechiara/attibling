@@ -61,7 +61,7 @@ Pour un site comme GEEKLY, dans cet ordre. Chaque étape renvoie à la section q
    (`<aside class="fiche-test">`) — modèles en [section 6](#6-articles), récapitulatif en
    [section 9](#9-référence--les-conventions).
 8. **Code injection** : retirez de Settings → **Code injection** → *Site header* les lignes qui chargent des
-   polices depuis Google (le thème sert ses polices lui-même) — détail dans
+   polices depuis Google (le thème sert ses polices lui-même) et, sur GEEKLY, tout sauf Umami — détail dans
    [Polices du thème](#polices-du-thème-et-polices-personnalisées).
 9. **Confidentialité** (aucun bandeau à afficher) : créez la page `cookies` avec le texte de
    `docs/cookies-proposition.md` ; dans Settings → **Analytics**, désactivez *Newsletter opens*,
@@ -305,9 +305,23 @@ font, et grossirait le thème pour tous les sites : le thème garde donc Bunny F
 Pourquoi : Pacifico est déjà servie par le thème ; cette « Noto » de Google n'est utilisée nulle part (le
 Noto Sans des articles vient du thème) ; et ces
 lignes font contacter Google (fonts.googleapis.com, fonts.gstatic.com) à chaque visite, ce que le thème
-évite désormais. Gardez le reste du champ (la ligne `analytics.geekly.blog` de Plausible, le bloc
-`application/ld+json`). Le petit script qui cherche `.l-post-content h4` et le style `.after-h4` visaient
-l'ancien thème : ils ne font plus rien et peuvent partir aussi. Puis **Save**.
+évite désormais.
+
+Supprimez aussi :
+
+- le bloc `application/ld+json` (`WebSite`) : Ghost en génère déjà un sur l'accueil, avec le même nom et la
+  même adresse, plus le logo et la description ;
+- le petit script qui cherche `.l-post-content h4` et le style `.after-h4` : ils visaient l'ancien thème et ne
+  font plus rien.
+
+Il ne reste alors dans le champ que la ligne d'Umami, à garder dans *Site header* (pas dans *Site
+footer*, où la règle du réglage *Embed consent* la bloquerait sur les articles et les pages), avec votre adresse et votre identifiant :
+
+```html
+<script defer src="https://umami.example.com/script.js" data-website-id="VOTRE-ID" data-exclude-search="true" data-exclude-hash="true"></script>
+```
+
+Puis **Save**. Ces attributs sont expliqués dans « Umami (à la place de Plausible) », plus bas.
 
 ---
 
@@ -952,8 +966,8 @@ livré (et comme décrit dans la liste « Pour un site sans consentement » plus
 rien dans le navigateur qui demande un accord préalable : le thème ne dépose aucun cookie ; ce qu'il garde
 dans le stockage du navigateur est soit un choix d'interface fait par le lecteur (mode sombre, réglages
 d'affichage, encart fermé), soit nécessaire à un service que le lecteur utilise (ses listes d'abonné), soit
-ses propres choix de confidentialité ; les polices sont servies par le site ; la mesure d'audience Plausible,
-sans cookie, entre dans l'exemption de la CNIL (voir plus bas). La seule chose qui demande l'accord, ce sont
+ses propres choix de confidentialité ; les polices sont servies par le site ; la mesure d'audience (Umami ou
+Plausible), sans cookie, entre dans l'exemption de la CNIL (voir plus bas). La seule chose qui demande l'accord, ce sont
 les **contenus d'autres sites** (vidéos YouTube, publications X…) : ils ne se chargent jamais sans lui.
 
 D'où ce qui s'affiche, et seulement là :
@@ -983,7 +997,7 @@ Toujours disponibles :
 |---|---|---|
 | Services facultatifs | sauf avec *Consent notice* = None, et seulement si le site a ajouté un script marqué `data-consent` sur la page (ou si le lecteur l'a déjà accepté) | « Mesure d'audience » et/ou « Autres services », avec « Tout refuser » / « Tout accepter », qui ne valent que pour ces interrupteurs |
 | Contenus intégrés | toujours | Un seul groupe. Sauf avec *Consent notice* = None, d'abord l'interrupteur « Tous les contenus intégrés » (la réponse donnée par « Accepter et afficher ») ; puis « Service par service », un interrupteur par service (« YouTube », « X »…) présent sur la page ou déjà réglé (tous les services sur la page Cookies). Chaque service montre ce qui se passe vraiment : son propre choix s'il y en a un, sinon celui de « Tous les contenus intégrés ». Allumer ou éteindre « Tous les contenus intégrés » règle tous les services de la même façon ; un service réglé ensuite garde son réglage |
-| Statistiques de visite | quand la page charge Plausible | « Compter mes visites » : désactivé, le thème écrit `plausible_ignore` = `true`, le drapeau que le script de Plausible lit pour ignorer ce navigateur ([documentation Plausible](https://plausible.io/docs/excluding-localstorage)) |
+| Statistiques de visite | quand la page charge Plausible ou Umami (l'outil est nommé) | « Compter mes visites » : désactivé, le thème écrit le drapeau que l'outil lit pour ignorer ce navigateur : `plausible_ignore` = `true` ([documentation Plausible](https://plausible.io/docs/excluding-localstorage)) ou `umami.disabled` = `1` ([documentation Umami](https://docs.umami.is/docs/exclude-my-own-visits)). Si le site change d'outil, le refus du lecteur suit tout seul |
 | Votre lecture | abonné connecté | « Retenir où je m'arrête dans les articles » (« Reprendre la lecture ») : activé par défaut ; désactivé, la liste est effacée et plus rien n'est noté. Le même choix est dans les **Réglages d'affichage** (« Retenir où je m'arrête ») |
 | Données dans ce navigateur | toujours | Combien d'éléments le site garde, et « Effacer les données du site » (tout, choix compris). Si cela efface une liste d'abonné (« À lire plus tard », « Reprendre la lecture »), le site demande d'abord, en disant combien d'articles seraient perdus ; de même pour « Tout effacer » et « Effacer » sur la page Cookies |
 
@@ -1024,8 +1038,8 @@ Ce que le thème ne peut pas régler pour vous, dans Ghost Admin :
 | **Newsletter clicks** | Settings → **Analytics** | désactivé | Ghost réécrit chaque lien de l'e-mail avec l'identifiant de l'abonné : un lien de suivi, que la CNIL rattache aussi à l'article 82 (même s'il n'est pas l'objet direct de la recommandation) et que l'EDPB range avec les pixels (lignes directrices 2/2023, § 49–51). |
 | **Member sources** | Settings → **Analytics** | désactivé | Ghost note dans `sessionStorage` (`ghost-history`) les pages vues par chaque visiteur et le site d'origine, et les rattache à l'abonné quand il s'inscrit. Ce n'est ni nécessaire au service demandé ni une mesure d'audience anonyme : sans consentement, mieux vaut l'éteindre. Désactivé, Ghost ne charge plus son script `member-attribution`. |
 | Outbound link tagging | Settings → Analytics | au choix | Ajoute `?ref=geekly.blog` aux liens sortants : le nom du site, rien sur le lecteur. Pas un traceur du lecteur. |
-| Web analytics (Ghost) | Settings → Analytics | éteint si vous gardez Plausible | Non configuré sur un Ghost auto-hébergé sans Tinybird. |
-| Code injection | Settings → Code injection | rien d'autre que Plausible | Tout script ajouté là s'exécute sans demander : voir « Brancher un outil… » plus bas. |
+| Web analytics (Ghost) | Settings → Analytics | éteint si vous gardez Plausible ou Umami | Non configuré sur un Ghost auto-hébergé sans Tinybird. |
+| Code injection | Settings → Code injection | rien d'autre que votre outil de statistiques sans cookie (Plausible ou Umami) | Tout script ajouté là s'exécute sans demander : voir « Brancher un outil… » plus bas. |
 
 #### Plausible (mesure d'audience sans cookie)
 
@@ -1040,6 +1054,70 @@ adresse IP jamais gardée). La CNIL recommande en plus : informer (la page Cooki
 données 25 mois au plus (pensez-y si vous gardez les statistiques brutes plus longtemps) ; le thème offre
 l'opposition (« Compter mes visites »). Le RGPD s'applique toujours : base légale = intérêt légitime, à dire
 dans les mentions légales (c'est déjà le cas).
+
+#### Umami (à la place de Plausible)
+
+Le thème est prêt : « Compter mes visites » reconnaît Umami, quels que soient le nom et l'adresse de son
+script (il cherche l'attribut `data-website-id`). Un lecteur qui avait refusé d'être compté par Plausible ne
+l'est pas non plus par Umami, dès sa première page.
+
+Le jour du passage :
+
+1. **Sur le serveur d'Umami** (version 3.5 ou plus récente), ajoutez la variable d'environnement
+   `SALT_ROTATION=day`. Sans elle, ou avec une version plus ancienne, Umami reconnaît un même visiteur pendant tout un mois ; avec elle, l'empreinte change chaque jour, comme avec
+   Plausible, et les textes proposés restent vrais.
+2. **Dans Settings → Code injection → *Site header*** (pas *Site footer* : voir « Vidéos et contenus
+   intégrés »), remplacez la ligne de Plausible par celle d'Umami, avec votre adresse et votre identifiant :
+
+   ```html
+   <script defer src="https://umami.example.com/script.js" data-website-id="VOTRE-ID" data-exclude-search="true" data-exclude-hash="true"></script>
+   ```
+
+   - `data-exclude-search` : la page Archives écrit la recherche et les filtres dans son adresse ; sans cet
+     attribut, Umami compterait une page vue à chaque lettre tapée et garderait les recherches. En échange, il
+     n'enregistre plus les paramètres `utm_…` des campagnes.
+   - `data-exclude-hash` : `/article/#un-titre` compte comme `/article/`, pas comme une autre page.
+3. **Dans les pages** « Cookies et confidentialité » et « Mentions légales », remplacez les passages sur
+   Plausible par ceux de `docs/cookies-proposition.md` et de `docs/mentions-legales-proposition.md`, écrits
+   pour Umami.
+
+Vous pouvez garder les deux outils quelques semaines pour comparer : l'interrupteur vaut alors pour les deux.
+
+Umami ne dépose aucun cookie et n'écrit rien dans le navigateur ; il **lit** seulement `umami.disabled`. Il se
+sert de l'adresse IP pour calculer l'empreinte et la localisation, sans l'enregistrer avec les visites ; il note
+la page et son titre, le site d'origine, le pays, la région et la ville, le navigateur, le système, l'appareil,
+la taille de l'écran et la langue. L'exemption de la CNIL s'apprécie comme pour Plausible (ci-dessus) :
+hébergez-le vous-même, pour ce seul site, n'utilisez pas `umami.identify()` (qui rattache les visites à une
+personne), et effacez les données de plus de 25 mois. *Umami Cloud* transmet les visites à un tiers : ces
+textes ne conviennent plus.
+
+#### Cartes thermiques d'Umami (après accord du lecteur)
+
+Umami (3.2 ou plus récent) montre où les lecteurs cliquent et jusqu'où ils descendent dans la page. Un second
+script, `recorder.js`, s'en charge. Il va plus loin qu'un comptage : le thème ne le charge qu'après l'accord du
+lecteur, et le comptage des visites reste complet, avec ou sans cet accord.
+
+1. **Dans Umami** : *Websites* → *Edit* → *Replays & Heatmaps*, allumez **Heatmaps** et laissez **Replays**
+   éteint. *Heatmap Sample Rate* est la part des visites enregistrées : 0,15 par défaut ; `1` convient à un
+   petit site.
+2. **Dans Settings → Code injection → *Site header***, sous la ligne d'Umami (gardez-la, sans `data-consent`),
+   avec la même adresse et le même identifiant :
+
+   ```html
+   <script type="text/plain" data-consent="analytics" src="https://umami.example.com/recorder.js" data-website-id="VOTRE-ID"></script>
+   ```
+3. **Dans Design & branding → Customize → *Site wide*** : *Consent notice* sur *Notice* (ou *Banner*), et
+   **allumez *Consent tools***. Sans lui, le script resterait bloqué sur les articles et les pages.
+4. **Dans la page « Cookies et confidentialité »** : les phrases à changer sont à la fin de
+   `docs/cookies-proposition.md`.
+
+Les lecteurs voient alors la petite carte qui demande leur accord. Un lecteur qui a désactivé « Compter mes
+visites » n'est pas enregistré, même s'il accepte : l'enregistreur attend une visite comptée.
+
+La **relecture** (*Replays*) passe par le même script : l'allumer dans Umami suffit à enregistrer, chez ceux qui
+ont accepté, le déroulé de leur visite. C'est bien plus intrusif, et l'accord doit alors le dire clairement :
+laissez-la éteinte sans besoin précis ; sinon, *Mask Level* sur `strict` (par défaut, seuls les champs de saisie
+sont masqués) et effacez les enregistrements, qu'un Umami auto-hébergé garde sans limite.
 
 #### Le réglage « Consent notice »
 
@@ -1115,8 +1193,10 @@ Dans Settings → Code injection → *Site header*, écrivez le script **inerte*
   LinkedIn, TikTok : liste dans `partials/privacy/consent-hosts.hbs`). Éteint (le défaut), la règle reste
   celle de *None* : un de ces scripts collé **sans** `data-consent` reste bloqué sur les articles et les
   pages, ce qui évite qu'il parte avant l'accord. Allumé, seul le marquage `data-consent` le retient :
-  marquez donc chaque script. Un autre service : ajoutez son adresse à cette liste dans le thème, ou
-  désactivez *Embed consent*.
+  marquez donc chaque script. **Un autre service**, par exemple sur votre propre serveur : rien à
+  changer dans le thème, il lit l'adresse de chaque script marqué `data-consent` dans *Site header* ou *Post
+  header* (pas *Site footer*) et la laisse passer. Seul un script qui en charge d'autres depuis une autre
+  adresse demande de l'ajouter à cette liste, ou de désactiver *Embed consent*.
 
 **Google Consent Mode v2 (fait par le thème).** Dès qu'une balise Google est sur la page (gtag.js, Tag
 Manager, AdSense, marquée `data-consent` ou non), le thème pose avant elle l'état par défaut que demande la
@@ -1196,6 +1276,11 @@ complétez la page Cookies (qui, quoi, combien de temps). **Pour AdSense**, voir
   https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-22023-technical-scope-art-53-eprivacy-directive_en
 - Plausible, politique de données (novembre 2026) et exclusion par `localStorage` —
   https://plausible.io/data-policy, https://plausible.io/docs/excluding-localstorage
+- Umami 3.5.1 (documentation et code, lus le 18 décembre 2026) : exclusion par `localStorage`, attributs du
+  script, `SALT_ROTATION` (`src/lib/crypto.ts`), données gardées (`prisma/schema.prisma`), cartes thermiques et
+  relecture (`src/recorder/index.js`) — https://docs.umami.is/docs/heatmaps, https://docs.umami.is/docs/replays,
+  https://docs.umami.is/docs/exclude-my-own-visits, https://docs.umami.is/docs/tracker-configuration,
+  https://github.com/umami-software/umami
 - Ghost 6.78 (code) : cookie `ghost-members-ssr`, 184 jours ; `member-attribution.min.js` (`ghost-history`,
   15 pages, 24 h) ; Portal 2.72 (`ghost-portal-gift-form-state`, `ghost-recommendations-clicked`).
 
@@ -1223,6 +1308,7 @@ cookie**. C'est aussi la liste que la page « Cookies et confidentialité » aff
 | `attibling-privacy` | localStorage | thème | abonnés | « Reprendre la lecture » désactivé (`{"progress":false}`) | Jusqu'au retrait ou à l'effacement | non : conserve le choix du lecteur |
 | `attibling-consent` | localStorage | thème | tous | Réponses du lecteur, par catégorie (contenus intégrés, mesure d’audience, autres ; seulement celles qui lui ont été demandées), leur version et leur date | 6 mois, puis la question revient | non : conserve le choix du lecteur |
 | `plausible_ignore` | localStorage | thème | tous | Le lecteur a désactivé « Compter mes visites » (`true`, lu par Plausible) | Jusqu'au retrait ou à l'effacement | non : conserve le choix du lecteur |
+| `umami.disabled` | localStorage | thème | tous | Le lecteur a désactivé « Compter mes visites » (`1`, lu par Umami) | Jusqu'au retrait ou à l'effacement | non : conserve le choix du lecteur |
 | `attibling-reading` | localStorage | thème | abonnés | Réglages d'affichage des articles | Jusqu'à « Réinitialiser » ou l'effacement | non : personnalisation choisie |
 | `attibling-saved` | localStorage | thème | abonnés | Liste « À lire plus tard » (adresse, titre, image, tag, durée de lecture ; 100 au plus) | Jusqu'au retrait ou à l'effacement | non : service demandé (le lecteur enregistre) |
 | `attibling-progress` | localStorage | thème | abonnés | « Reprendre la lecture » (6 articles au plus, position de lecture), noté automatiquement, désactivable | Jusqu'à la fin de la lecture, « Retirer » ou l'effacement | non selon notre lecture : fonction du compte abonné, locale, désactivable — incertain |
@@ -1259,7 +1345,7 @@ en visiteur et en abonné.
 | Vidéos YouTube | `youtube-nocookie.com`, puis `googlevideo.com`, `i.ytimg.com`, `google.com`, `gstatic.com`… | **après le clic** du lecteur (ou s'il a choisi « Toujours afficher ») | thème (réglage *Embed consent*) |
 | Publications X, autres contenus intégrés | le service (`platform.twitter.com`, `twimg.com`…) | **après le clic** du lecteur (ou « Toujours afficher ») | thème (réglage *Embed consent*) |
 | Images collées par adresse, images Unsplash | leur site (`images.unsplash.com`…) | quand elles s'affichent | vous (contenu) |
-| Plausible (statistiques, GEEKLY) | `analytics.geekly.blog` (votre serveur) | toujours, sauf si le lecteur a désactivé « Compter mes visites » | vous (Code injection) |
+| Umami ou Plausible (statistiques) | l'adresse de votre outil (votre serveur) | toujours, sauf si le lecteur a désactivé « Compter mes visites » | vous (Code injection) |
 | Ce que vous ajoutez dans Code injection (statistiques…) | ce que vous y mettez | toujours (ou après accord, si marqué `data-consent`) ; sur les articles et les pages, ce qu'un script charge ensuite depuis un autre site est bloqué (voir « Vidéos et contenus intégrés ») | vous |
 | Liens de partage (X, Facebook, LinkedIn) | — | rien n'est chargé : ce sont de simples liens | thème |
 
@@ -1671,9 +1757,9 @@ Désactivé : pas de règle de sécurité ni d'encadré, les contenus se chargen
   Dans *Site header* / *Post header*, placés avant la règle, un script externe se charge, **mais tout script
   qu'il ajoute ensuite depuis un autre site est bloqué** (Google Tag Manager, régies publicitaires, widgets
   de commentaires tiers chargent ainsi la suite de leur code), sauf les services que *Consent tools* laisse
-  passer. Plausible et les statistiques de Ghost ne sont pas concernés. En cas de doute, ouvrez la console du
+  passer. Umami, Plausible et les statistiques de Ghost ne sont pas concernés. En cas de doute, ouvrez la console du
   navigateur sur un article (message « violates the following Content Security Policy directive »), ou
-  désactivez *Embed consent*. Sur GEEKLY, le footer d'injection est vide et Plausible ne charge pas d'autre
+  désactivez *Embed consent*. Sur GEEKLY, le footer d'injection est vide et Umami ne charge pas d'autre
   script : rien à faire.
 - Un cadre de **votre propre site** (même adresse) n'est pas bloqué.
 - La règle interdit aussi les balises `<object>` et `<embed>` (anciens greffons, PDF intégré par `<embed>`) et
@@ -1757,7 +1843,7 @@ Ghost Admin → Settings → Design & branding → **Customize** (18 réglages ;
 | Page transitions | Site wide | oui | Transitions animées entre les pages (navigateurs compatibles) | [7](#transitions-entre-les-pages) |
 | Subscribe url | Site wide | vide (la page `newsletter`, `abonnement` ou `subscribe`, sinon Portal) | Destination forcée des boutons « S'abonner » / « Se connecter », par exemple `/newsletter/` | [2](#bouton--sabonner--et--se-connecter-) |
 | Consent notice | Site wide | Notice | *Notice* / *Banner* : chaque contenu intégré demande l'accord dans son encadré (« Accepter et afficher » vaut pour tous) ; pour les scripts marqués `data-consent`, et seulement sur les pages qui en ont, une petite carte après un peu de défilement (*Notice*) ou une barre dès l'arrivée (*Banner*). *None* : ni carte ni accord, un clic par contenu, scripts `data-consent` éteints | [5](#le-réglage--consent-notice-) |
-| Consent tools | Site wide | non | Laisse passer sur les articles et les pages, après accord, les outils de mesure et de publicité courants marqués `data-consent` (Google, Meta, Hotjar…). À allumer seulement le jour où vous en ajoutez un ; éteint, la règle de sécurité est celle de *None* | [5](#brancher-un-outil-qui-demande-laccord-analytics-publicité-pixel) |
+| Consent tools | Site wide | non | Laisse passer sur les articles et les pages, après accord, les outils de mesure et de publicité marqués `data-consent` : les services courants (Google, Meta, Hotjar…) et l'adresse de chaque script ainsi marqué dans *Site header*. À allumer seulement le jour où vous en ajoutez un ; éteint, la règle de sécurité est celle de *None* | [5](#brancher-un-outil-qui-demande-laccord-analytics-publicité-pixel) |
 | About tags | Site wide | vide (6 tags les plus utilisés) | Tags de la page « À propos » : slugs séparés par des virgules | [5](#à-propos) |
 | Use geekly logo | Homepage | non | Logo GEEKLY coloré (en-tête, bandeau, menu, pied de page) | [2](#logo-geekly-coloré-logo-image-ou-titre) |
 | Arrival animation | Homepage | oui | Animation d'arrivée de l'accueil, à la première visite seulement | [7](#lanimation-darrivée-de-laccueil) |

@@ -46,7 +46,7 @@ Content-Security-Policy until the reader agrees (`embed_consent`; YouTube in pri
 and show » covering all embeds (`consent_notice`: Notice by default, Banner, None); a small corner card or a
 bar only for scripts you gate with `data-consent` (their hosts allowed by `consent_tools`, off by default); a
 « Cookies et confidentialité » footer panel and page (slug `cookies`) show and clear what the browser holds;
-Plausible opt-out; Google Consent Mode v2 when a Google tag is present — see
+opt-out of the visit statistics (Plausible, Umami); Google Consent Mode v2 when a Google tag is present — see
 « Cookies et confidentialité » in the guide
 ✅ Accessibility: AA contrast, visible focus, 44 px targets, skip link, `prefers-reduced-motion` respected
 ✅ RTL languages; 33 complete locale files: English and French (formal and informal) reviewed by hand, the 30 others translated with AI help (see Localization)

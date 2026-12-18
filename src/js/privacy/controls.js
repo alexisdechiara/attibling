@@ -4,16 +4,7 @@
 // once; other tabs and the rest of the page follow through the events of choices.js, embeds.js, store.js.
 import { PROVIDERS } from "../embeds";
 import { isMember, readingProgress } from "../store";
-import {
-	consent,
-	consentMode,
-	embeds,
-	gatedCategories,
-	plausible,
-	plausibleOnPage,
-	preferences,
-	privacySignal,
-} from "./choices";
+import { consent, consentMode, embeds, gatedCategories, preferences, privacySignal, visits } from "./choices";
 import { STORAGE, storageOf } from "./registry";
 
 const EVENTS = ["attibling:privacy", "attibling:consent", "attibling:embeds", "attibling:store", "storage"];
@@ -236,13 +227,16 @@ export const setUpControls = (root, { allProviders = false } = {}) => {
 		});
 	}
 
-	// Plausible
-	const plausibleGroup = group("plausible");
-	const plausibleToggle = root.querySelector("[data-plausible-toggle]");
-	if (plausibleGroup && plausibleOnPage()) {
-		plausibleGroup.hidden = false;
-		plausibleToggle.addEventListener("change", () => {
-			plausible.count(plausibleToggle.checked);
+	// Visit statistics (Plausible, Umami)
+	const visitsGroup = group("visits");
+	const visitsToggle = root.querySelector("[data-visits-toggle]");
+	const visitTools = visits.tools();
+	if (visitsGroup && visitTools.length) {
+		const hint = visitsGroup.querySelector("[data-visits-hint]");
+		hint.textContent = hint.textContent.replace("{tool}", visitTools.join(", "));
+		visitsGroup.hidden = false;
+		visitsToggle.addEventListener("change", () => {
+			visits.count(visitsToggle.checked);
 			announce("saved");
 		});
 	}
@@ -295,7 +289,7 @@ export const setUpControls = (root, { allProviders = false } = {}) => {
 		list
 			?.querySelectorAll("[data-provider]")
 			.forEach(input => (input.checked = embeds.allowed(input.dataset.provider)));
-		if (plausibleToggle) plausibleToggle.checked = plausible.counted();
+		if (visitsToggle) visitsToggle.checked = visits.counted();
 		if (progressToggle) progressToggle.checked = preferences.get().progress;
 		if (count) {
 			const n = themeItems().length;
