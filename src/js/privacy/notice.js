@@ -3,7 +3,7 @@
 // stays usable; it is placed right after the skip link so it is the first thing a keyboard or
 // screen-reader user reaches. It asks about the kinds of those scripts only (embeds ask in their own
 // facade); the answer is kept (choices.js) and the notice goes away for six months.
-import { CATEGORIES, CONSENT_KEY, consent, gatedCategories } from "./choices";
+import { CATEGORIES, CONSENT_KEY, consent, gatedCategories, gatedLabels } from "./choices";
 
 export const showNotice = ({ openPanel } = {}) => {
 	const template = document.getElementById("consent-notice");
@@ -14,10 +14,14 @@ export const showNotice = ({ openPanel } = {}) => {
 	const mode = document.documentElement.dataset.consent === "banner" ? "banner" : "notice";
 	notice.classList.add(`consent-notice--${mode}`);
 
-	// What the page would run: the kinds of services (« mesure d'audience, autres services »)
+	// What the page would run: the kinds of services (« mesure d'audience, autres services »), or what the
+	// owner says of their scripts (data-consent-label)
 	const body = notice.querySelector("[data-consent-body]");
-	const names = CATEGORIES.filter(name => asked.includes(name)).map(name => notice.dataset[name]);
-	body.textContent = body.dataset.template.replace("{categories}", names.join(", "));
+	const names = CATEGORIES.filter(name => asked.includes(name)).flatMap(name => {
+		const { labels, all } = gatedLabels(name);
+		return all ? labels : [notice.dataset[name], ...labels];
+	});
+	body.textContent = body.dataset.template.replace("{categories}", () => names.join(", "));
 
 	// « Personnalisez vos choix ou changez d'avis dans [Cookies et confidentialité]. »: the link sits
 	// where the translation puts {link}

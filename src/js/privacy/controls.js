@@ -4,7 +4,16 @@
 // once; other tabs and the rest of the page follow through the events of choices.js, embeds.js, store.js.
 import { PROVIDERS } from "../embeds";
 import { isMember, readingProgress } from "../store";
-import { consent, consentMode, embeds, gatedCategories, preferences, privacySignal, visits } from "./choices";
+import {
+	consent,
+	consentMode,
+	embeds,
+	gatedCategories,
+	gatedLabels,
+	preferences,
+	privacySignal,
+	visits,
+} from "./choices";
 import { STORAGE, storageOf } from "./registry";
 
 const EVENTS = ["attibling:privacy", "attibling:consent", "attibling:embeds", "attibling:store", "storage"];
@@ -189,6 +198,9 @@ export const setUpControls = (root, { allProviders = false } = {}) => {
 		for (const input of categories) {
 			const name = input.dataset.consentCategory;
 			input.closest("label").hidden = name !== "embeds" && !present.has(name) && consent.get(name) !== true;
+			// What those scripts do, in the owner's words (data-consent-label), after the hint
+			const hint = input.closest("label").querySelector(".privacy-switch__hint");
+			for (const label of gatedLabels(name).labels) hint.append(` ${label[0].toUpperCase()}${label.slice(1)}.`);
 		}
 		if (consentGroup)
 			consentGroup.hidden = ![...consentGroup.querySelectorAll("[data-consent-category]")].some(

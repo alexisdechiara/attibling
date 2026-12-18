@@ -690,6 +690,39 @@ describe("privacy: fallback consent mode (setting consent_notice)", () => {
 		await dispose();
 	});
 
+	it("names what a gated script does, in the owner's words (data-consent-label), in the card and in the panel", async () => {
+		const label = "cartes thermiques et relecture des visites";
+		const script = (kind, text) =>
+			`<script type="text/plain" data-consent="${kind}"${text ? ` data-consent-label="${text}"` : ""}>void 0</script>`;
+		const told = async head => {
+			const render = withHead({ consent_notice: "Banner" }, head);
+			const { page, dispose } = await open({ render });
+			await notice(page).waitFor({ state: "visible" });
+			const card = await notice(page).locator("[data-consent-body]").textContent();
+			await openPanel(page);
+			const hint = kind =>
+				panel(page).locator(`label:has([data-consent-category="${kind}"]) .privacy-switch__hint`).textContent();
+			const hints = [await hint("analytics"), await hint("other")];
+			await dispose();
+			return { card, hints };
+		};
+		const plain = await told(script("analytics") + script("other"));
+		const named = await told(script("analytics", label) + script("analytics", label) + script("other"));
+		assert.ok(named.card.endsWith(`: ${label}, autres services.`), named.card);
+		assert.equal(named.hints[0], `${plain.hints[0]} Cartes thermiques et relecture des visites.`);
+		assert.equal(named.hints[1], plain.hints[1], "the other kind keeps its own text");
+		const mixed = await told(script("analytics") + script("analytics", label));
+		assert.ok(mixed.card.endsWith(`: mesure d’audience, ${label}.`), mixed.card);
+		const markup = await told(script("analytics", "&lt;b id=&quot;x&quot;&gt;essai&lt;/b&gt;"));
+		assert.ok(markup.card.endsWith(': <b id="x">essai</b>.'), "shown as text, never as markup");
+	});
+
+	it("hides the member's address from session recorders (rrweb's rr-mask)", async () => {
+		const { page, dispose } = await open({ render: template("page-subscribe", { member: true }) });
+		assert.equal(await page.locator(".subscribe-member__text strong.rr-mask").count(), 1);
+		await dispose();
+	});
+
 	it("« Notice »: nothing on arrival, a card after a little scrolling, out of the way; the gated script waits", async () => {
 		const { page, dispose } = await open({
 			render: article({ custom: custom("Notice"), html: LONG }),

@@ -19,7 +19,8 @@ the header), its content centred, in one of two states:
   Beside them: what a subscription brings (each feature: a title on one line, two lines of text at most).
   Then the questions (<details>).
 Members: « Vous êtes abonné », their address, « Gérer mon compte » (Ghost's Portal account window: e-mails,
-newsletters, profile), back home, sign out, their tools.
+newsletters, profile), back home, sign out, their tools. The address has the class rr-mask: session
+recorders built on rrweb (Umami, for instance) write stars in its place.
 --}}
 {{#contentFor "preload"}}
   <link rel="preload" href="{{asset "css/newsletter.css"}}" as="style" />
@@ -39,7 +40,7 @@ newsletters, profile), back home, sign out, their tools.
       <div class="container subscribe-member">
         <p class="subscribe-member__status">{{> "icons/check-circle"}}{{t "Subscribed!"}}</p>
         <h1 class="subscribe-member__title" id="subscribe-member-title">{{t "You're subscribed to {blogtitle}" blogtitle=@site.title}}</h1>
-        <p class="subscribe-member__text">{{t "Signed in as"}} <strong>{{@member.email}}</strong>. {{t "Manage your emails and your profile from your account."}}</p>
+        <p class="subscribe-member__text">{{t "Signed in as"}} <strong class="rr-mask">{{@member.email}}</strong>. {{t "Manage your emails and your profile from your account."}}</p>
         <div class="subscribe-member__actions">
           <a class="button button--primary button--l" href="#/portal/account" data-portal="account">{{> "icons/user"}}{{t "Manage my account"}}</a>
           <a class="button button--l" href="{{@site.url}}">{{t "Back to home"}}</a>

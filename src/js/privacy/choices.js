@@ -170,6 +170,14 @@ export const embeds = {
 // about. Embeds are not among them: each embed held behind its facade asks for itself (src/js/embeds.js).
 export const gatedCategories = (root = document) => new Set([...root.querySelectorAll(GATED)].map(categoryOf));
 
+// What the gated scripts of one kind do, in the owner's words (data-consent-label, each one once);
+// `all`: every one of them says it, the kind's own name adds nothing
+export const gatedLabels = (category, root = document) => {
+	const gated = [...root.querySelectorAll(GATED)].filter(el => categoryOf(el) === category);
+	const labels = gated.map(el => el.dataset.consentLabel?.trim());
+	return { labels: [...new Set(labels.filter(Boolean))], all: gated.length > 0 && labels.every(Boolean) };
+};
+
 let warned = false;
 
 export const activateGated = (root = document) => {

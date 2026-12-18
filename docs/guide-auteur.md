@@ -1091,33 +1091,54 @@ hébergez-le vous-même, pour ce seul site, n'utilisez pas `umami.identify()` (q
 personne), et effacez les données de plus de 25 mois. *Umami Cloud* transmet les visites à un tiers : ces
 textes ne conviennent plus.
 
-#### Cartes thermiques d'Umami (après accord du lecteur)
+#### Cartes thermiques et relecture d'Umami (après accord du lecteur)
 
-Umami (3.2 ou plus récent) montre où les lecteurs cliquent et jusqu'où ils descendent dans la page. Un second
-script, `recorder.js`, s'en charge. Il va plus loin qu'un comptage : le thème ne le charge qu'après l'accord du
-lecteur, et le comptage des visites reste complet, avec ou sans cet accord.
+Un second script d'Umami, `recorder.js`, apporte deux fonctions, à allumer ensemble ou séparément :
 
-1. **Dans Umami** : *Websites* → *Edit* → *Replays & Heatmaps*, allumez **Heatmaps** et laissez **Replays**
-   éteint. *Heatmap Sample Rate* est la part des visites enregistrées : 0,15 par défaut ; `1` convient à un
-   petit site.
+- les **cartes thermiques** (*Heatmaps*, Umami 3.2 ou plus récent) : où les lecteurs cliquent, jusqu'où ils
+  descendent dans la page ;
+- la **relecture** (*Replays*, Umami 3.1 ou plus récent) : le film d'une visite, pages, défilement, clics et
+  mouvements de la souris. C'est plus intrusif : allumez-la si vous comptez vraiment regarder ces films.
+
+Le thème ne charge ce script qu'après l'accord du lecteur ; le comptage des visites reste complet, avec ou sans
+cet accord.
+
+1. **Dans Umami** : *Websites* → *Edit* → *Replays & Heatmaps*.
+   - **Heatmaps** : *Heatmap Sample Rate* est la part des visites enregistrées, 0,15 par défaut ; `1` convient à
+     un petit site.
+   - **Replays** : *Sample Rate* à 0,15 suffit pour commencer (chaque film prend de la place sur votre serveur) ;
+     *Max Duration* à `300000` (5 minutes). Dans **Block Selector**, collez :
+
+     ```text
+     #ghost-portal-root, #ghost-comments-root, #sodo-search-root
+     ```
+
+     Sans cela, le film montre la fenêtre de compte (nom et e-mail de l'abonné), le commentaire en cours
+     d'écriture et la recherche : *Mask Level* `moderate` ne masque que les champs de saisie. L'e-mail affiché
+     sur la page d'abonnement est déjà masqué par le thème (classe `rr-mask`, à mettre sur tout autre texte à
+     cacher). `strict` masque tous les textes de la page : le plus sûr, mais le film ne montre plus que la mise
+     en page.
 2. **Dans Settings → Code injection → *Site header***, sous la ligne d'Umami (gardez-la, sans `data-consent`),
    avec la même adresse et le même identifiant :
 
    ```html
-   <script type="text/plain" data-consent="analytics" src="https://umami.example.com/recorder.js" data-website-id="VOTRE-ID"></script>
+   <script type="text/plain" data-consent="analytics" data-consent-label="cartes thermiques et relecture des visites (clics, défilement, mouvements de la souris)" src="https://umami.example.com/recorder.js" data-website-id="VOTRE-ID"></script>
    ```
+
+   `data-consent-label` est le texte que lit le lecteur dans la demande d'accord : dites exactement ce que vous
+   avez allumé. Pour les cartes thermiques seules : `cartes thermiques (clics et défilement)`.
 3. **Dans Design & branding → Customize → *Site wide*** : *Consent notice* sur *Notice* (ou *Banner*), et
    **allumez *Consent tools***. Sans lui, le script resterait bloqué sur les articles et les pages.
 4. **Dans la page « Cookies et confidentialité »** : les phrases à changer sont à la fin de
    `docs/cookies-proposition.md`.
 
 Les lecteurs voient alors la petite carte qui demande leur accord. Un lecteur qui a désactivé « Compter mes
-visites » n'est pas enregistré, même s'il accepte : l'enregistreur attend une visite comptée.
+visites » n'est pas enregistré, même s'il accepte : l'enregistreur attend une visite comptée. Un Umami que vous
+hébergez garde les films sans limite : effacez les anciens régulièrement.
 
-La **relecture** (*Replays*) passe par le même script : l'allumer dans Umami suffit à enregistrer, chez ceux qui
-ont accepté, le déroulé de leur visite. C'est bien plus intrusif, et l'accord doit alors le dire clairement :
-laissez-la éteinte sans besoin précis ; sinon, *Mask Level* sur `strict` (par défaut, seuls les champs de saisie
-sont masqués) et effacez les enregistrements, qu'un Umami auto-hébergé garde sans limite.
+**Vous ajoutez la relecture plus tard ?** Un lecteur qui a déjà accepté n'est pas interrogé de nouveau avant la
+fin des 6 mois, alors que son accord ne portait pas sur elle. Passez le script de `data-consent="analytics"` à
+`data-consent="other"` : la question est posée à nouveau à tous.
 
 #### Le réglage « Consent notice »
 
@@ -1181,6 +1202,9 @@ Dans Settings → Code injection → *Site header*, écrivez le script **inerte*
 
 - `data-consent` : `analytics` (mesure d'audience), `embeds` (contenus intégrés), `other` (tout le reste :
   publicité, pixel d'un réseau social…). Une autre valeur compte comme `other`.
+- `data-consent-label` (facultatif) : ce que fait le script, dans vos mots et la langue du site. Ce texte
+  remplace « mesure d'audience » ou « autres services » dans la carte, et s'ajoute sous l'interrupteur du
+  panneau.
 - `type="text/plain"` empêche le navigateur de l'exécuter ; le thème le recrée en vrai script, dans l'ordre de
   la page, dès que la catégorie est acceptée (même page, sans rechargement). Pour un module :
   `data-type="module"`. Pour du HTML (pixel `<img>`, `<iframe>`) : `<template data-consent="other">…</template>`.
