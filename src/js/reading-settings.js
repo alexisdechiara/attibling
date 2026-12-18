@@ -204,28 +204,34 @@ export const setUpReadingSettings = () => {
 		if (sheet) panel.setAttribute("aria-modal", "true");
 		else panel.removeAttribute("aria-modal");
 	};
+	// What must be true as soon as the panel shows or goes: its place, its fields, what the gear says
+	const change = open => {
+		modal(open);
+		if (open) {
+			sync();
+			syncProgress();
+			place(button, panel);
+		}
+		button.setAttribute("aria-expanded", String(open));
+	};
 	const opened = () => {
-		sync();
-		syncProgress();
-		place(button, panel);
-		button.setAttribute("aria-expanded", "true");
 		requestAnimationFrame(() => form.querySelector("select, input:checked")?.focus());
 	};
 	const closed = () => {
-		button.setAttribute("aria-expanded", "false");
 		if (panel.contains(document.activeElement) || document.activeElement === document.body) button.focus();
 	};
 
 	if (native) {
-		// beforetoggle: the page must be released before the browser gives focus back to the gear
-		panel.addEventListener("beforetoggle", event => modal(event.newState === "open"));
+		// beforetoggle: at the same moment as the panel (toggle comes a task later), and the page must be
+		// released before the browser gives focus back to the gear
+		panel.addEventListener("beforetoggle", event => change(event.newState === "open"));
 		panel.addEventListener("toggle", event => (event.newState === "open" ? opened() : closed()));
 	} else {
 		button.removeAttribute("popovertarget");
 		panel.removeAttribute("popover");
 		const toggle = open => {
 			panel.classList.toggle("is-open", open);
-			modal(open);
+			change(open);
 			if (open) opened();
 			else closed();
 		};

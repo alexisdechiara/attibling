@@ -94,6 +94,21 @@ describe("display settings: access and panel", () => {
 		await dispose();
 	});
 
+	it("the gear says open or closed at the very moment the panel is, not a task later", async () => {
+		const { page, dispose } = await open({ render: article({ member: true }), viewport: { width: 1440, height: 900 } });
+		const states = await page.evaluate(() => {
+			const panel = document.querySelector("[data-reading-settings]");
+			const gear = document.querySelector("[data-reading-button]");
+			const state = () => [panel.matches(":popover-open"), gear.getAttribute("aria-expanded")];
+			panel.showPopover();
+			const shown = state();
+			panel.hidePopover();
+			return { shown, hidden: state() };
+		});
+		assert.deepEqual(states, { shown: [true, "true"], hidden: [false, "false"] });
+		await dispose();
+	});
+
 	it("open as a bottom sheet on phones", async () => {
 		const { page, dispose } = await open({
 			render: article({ member: true }),
