@@ -4,9 +4,16 @@ Thème Ghost 6 du blog https://geekly.blog. Répondre en français, en vouvoyant
 
 À lire d'abord : `README.md`, `PRODUCT.md`, `docs/guide-auteur.md`, `docs/cookies-proposition.md`, `docs/mentions-legales-proposition.md`, `package.json` (réglages du thème : 20 au maximum), `vite.config.mjs`.
 
+## Façon de travailler
+
+- Pose tes questions groupées avant de commencer, puis va jusqu'au bout. Liste à la fin les hypothèses prises en route. Une action irréversible qui n'a pas été demandée reste une question.
+- Fais ce qui est demandé. Note à la fin les autres améliorations repérées, sans les faire.
+- Lance les tests de ce que tu as changé, puis la suite complète une fois à la fin. Vérifie autant que nécessaire pour le déploiement, les scripts d'intégration et les 33 fichiers de langue.
+- Si un autre agent fait une objection, vérifie si elle tient avant de t'arrêter.
+
 ## Branches et déploiement
 
-- Une fusion dans `master` déclenche le déploiement sur le site. Ne jamais fusionner dans `master` ni ouvrir de pull request sans demande explicite.
+- Une fusion dans `master` déclenche le déploiement sur le site. Ne jamais fusionner dans `master` ni ouvrir de pull request sans demande explicite ; `.claude/settings.json` bloque aussi `git push` vers `master`.
 
 ## Règles de travail
 
